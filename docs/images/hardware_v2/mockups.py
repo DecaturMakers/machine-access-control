@@ -189,13 +189,13 @@ def faceplate(out: Path) -> None:
     g.text(22, 71.3, "OOPS", 10, fill="#fff", bold=True)
     g.label(22, 89, ["16 mm button", "with flip cover"], 10)
     # status LED
-    g.circle(70, 62, 4, fill="#ffd54a")
-    g.label(70, 52.5, ["status LED", "5 or 8 mm"], 10)
+    g.circle(72, 62, 4, fill="#ffd54a")
+    g.label(72, 52.5, ["status LED", "5 or 8 mm"], 10)
     # reset hole
-    g.circle(70, 84, 1.0, fill="#222")
-    g.circle(70, 84, 2.5, dash="3 2", sw=1)
-    g.text(70, 79.5, "RESET", 10, bold=True)
-    g.label(70, 90, ["2 mm hole,", "plugged"], 9)
+    g.circle(72, 81, 1.0, fill="#222")
+    g.circle(72, 81, 2.5, dash="3 2", sw=1)
+    g.text(72, 76.5, "RESET", 10, bold=True)
+    g.label(72, 87, ["2 mm hole,", "plugged"], 9)
     # card pocket, vertical, loaded from the top
     g.rect(
         PKT_X,
@@ -263,16 +263,28 @@ def board(out: Path) -> None:
         )
 
     # ---- front face
-    outline(10, False, "Front face (towards the faceplate): through-hole parts only")
+    outline(10, False, "Front face (towards the faceplate): ESP32 and all SMT parts")
     g.rect(6, 6, 80, 36, fill="#9fc79a")
     g.rect(13.75, 16, 64.5, 16, fill="#bfe3a8", sw=1)
     g.label(46, 24, ["bare 16x2 LCD module", "80 x 36, on standoffs"], 11)
     g.rect(8, 7.2, 40.6, 2.6, fill="#333")
     g.text(68, 10.5, "16-pin header", 9)
-    g.circle(70, 62, 4, fill="#ffd54a")
-    g.label(70, 52.5, ["addressable", "LED"], 10)
-    g.rect(67, 81, 6, 6, fill="#888")
-    g.label(70, 92, ["reset switch", "6 x 6, 7 mm tall"], 10)
+    g.rect(42, 46, 22, 24, fill="#e6e6e6", sw=1)
+    g.label(53, 58, ["regulators,", "USB-UART,", "protection", "(SMT)"], 9)
+    g.circle(72, 62, 4, fill="#ffd54a")
+    g.label(72, 52.5, ["addressable", "LED"], 9)
+    g.rect(69, 78, 6, 6, fill="#888")
+    g.label(72, 73.5, ["reset", "switch"], 9)
+    g.rect(81, 46, 12, 8, fill="#e6e6e6", sw=1)
+    g.text(87, 57.5, "PCF8574", 9)
+    g.rect(82, 62, 10, 12, fill="#e6e6e6", sw=1, dash="4 3")
+    g.label(87, 68, ["EM4095", "(C)"], 9)
+    g.rect(44, 74.5, 18, 25.5, fill="#c9c9c9")
+    g.rect(44, 94, 18, 6, fill="#f0c36d", sw=1)
+    g.label(53, 84, ["ESP32-", "WROOM", "-32E/UE"], 9)
+    g.text(53, 72.8, "antenna faces out, at edge", 9)
+    g.rect(74, 91, 9, 9, fill="#bbb")
+    g.label(78.5, 87.5, ["USB-C, at the edge"], 9)
     g.rect(
         RDR_X, RDR_Y, RDR_W, RDR_H, fill="url(#hatch)", stroke="#d98200", sw=1.2, op=0.5
     )
@@ -295,14 +307,12 @@ def board(out: Path) -> None:
         9,
         fill="#8a5300",
     )
-    g.rect(46, 74.5, 18, 25.5, stroke="#777", dash="4 3", sw=1)
-    g.label(55, 68, ["ESP32", "(on back)"], 9, fill="#666")
 
     # ---- back face (mirrored)
     outline(
         10 + BW + gap,
         True,
-        "Back face (mirrored view): all SMT parts, connectors, relay",
+        "Back face (mirrored view, towards the machine): connectors and relay only",
     )
     g.rect(
         RDR_X,
@@ -321,33 +331,28 @@ def board(out: Path) -> None:
         10,
         fill="#8a5300",
     )
-    g.rect(46, 74.5, 18, 25.5, fill="#c9c9c9")
-    g.rect(46, 94, 18, 6, fill="#f0c36d", sw=1)
-    g.label(55, 83, ["ESP32-", "WROOM", "-32E/UE"], 9)
-    g.text(55, 72.5, "antenna at edge", 9)
-    g.rect(68, 91, 9, 9, fill="#bbb")
-    g.text(72.5, 89, "USB-C", 9)
-    g.rect(80, 92, 5, 5, fill="#888")
-    g.text(82.5, 90, "BOOT", 9)
-    g.rect(30, 14, 30, 16, fill="#e6e6e6", sw=1)
-    g.label(45, 22, ["regulators, USB-UART,", "protection (SMT)"], 9)
-    g.rect(64, 20, 12, 8, fill="#e6e6e6", sw=1)
-    g.text(70, 32, "PCF8574 (LCD)", 9)
-    g.rect(13, 30, 12.5, 7.5, fill="#f7e2a0")
-    g.text(19.25, 34.8, "K1 relay", 9)
     g.rect(1, 12, 8, 32, fill="#7fb37f")
     g.text(11, 47, "J5: 8-pos terminal", 9, "end")
     g.text(11, 50.3, "(M12 leads)", 9, "end")
-    g.rect(42, 46, 12, 6, fill="#fff")
-    g.text(48, 44.5, "J2 button", 9)
-    g.rect(60, 46, 10, 6, fill="#fff")
-    g.text(65, 44.5, "J3 ext. LED", 9)
-    g.rect(74, 62, 10, 6, fill="#fff")
-    g.text(79, 60.5, "J4 Wiegand (A)", 9)
-    g.rect(84, 34, 10, 12, fill="#e6e6e6", sw=1, dash="4 3")
-    g.label(89, 40, ["EM4095", "(C)"], 9)
-    g.rect(56, 6, 16, 4, fill="#333")
-    g.text(64, 13.5, "debug header", 9)
+    g.rect(13, 28, 12.5, 7.5, fill="#f7e2a0")
+    g.text(19.25, 32.8, "K1 relay", 9)
+    g.rect(30, 14, 12, 6, fill="#fff")
+    g.text(36, 12.5, "J2 button", 9)
+    g.rect(48, 14, 10, 6, fill="#fff")
+    g.text(53, 12.5, "J3 ext. LED", 9)
+    g.rect(64, 14, 10, 6, fill="#fff")
+    g.text(69, 12.5, "J4 Wiegand (A)", 9)
+    g.rect(32, 30, 16, 4, fill="#333")
+    g.text(40, 38, "debug header", 9)
+    g.rect(44, 74.5, 18, 25.5, stroke="#777", dash="4 3", sw=1)
+    g.label(53, 86, ["ESP32", "(on front)"], 9, fill="#666")
+    g.label(
+        66,
+        60,
+        ["through-hole parts here are", "soldered before the LCD is fitted"],
+        9,
+        fill="#666",
+    )
 
     g.origin(0, 14)
     w = BW * 2 + gap + 20
@@ -361,8 +366,8 @@ def board(out: Path) -> None:
     g.text(
         w / 2,
         BH + 15,
-        "Dev-board variant (MCU option 2): the ESP32 module, USB-C, USB-UART and "
-        "BOOT are replaced by two 19-pin sockets (about 55 x 28 mm) on the back.",
+        "Shown with the soldered ESP32 module on the front (WiFi option 2 in the design document). "
+        "A plug-in dev board would not fit in front of the board; it would sit on the back.",
         11,
     )
     g.text(w / 2, BH + 22, NOTE, 10, fill="#666")
@@ -391,7 +396,7 @@ def section(out: Path) -> None:
     g.rect(0, hh, xr + cover, 3, fill="url(#solid)", sw=1.2)
     g.rect(xr, 0, cover, hh, fill="url(#solid)", sw=1.2)
     # faceplate with LCD window and reset hole
-    ry = by0 + 84.0
+    ry = by0 + 81.0
     for a, b in [(0, by0 + 16), (by0 + 32, ry - 0.8), (ry + 0.8, hh)]:
         g.rect(0, a, fp, b - a, fill="#bcd3ea", sw=1.2)
     g.rect(0, by0 + 16, fp, 16, fill="#e9f6e2", sw=0.8)  # LCD window
@@ -420,8 +425,10 @@ def section(out: Path) -> None:
     g.rect(fp, ry - 2.2, 2.6, 1.4, fill="#bcd3ea", sw=0.8)
     g.rect(fp, ry + 0.8, 2.6, 1.4, fill="#bcd3ea", sw=0.8)
     g.rect(-1.2, ry - 1.5, 2.2, 3, fill="#222", sw=0.6, r=0.5)
+    # ESP32 on the front, antenna facing out
+    g.rect(xb - 3.2, by0 + 74.5, 3.2, 25.5, fill="#c9c9c9", sw=1)
+    g.rect(xb - 3.2, by0 + 94, 3.2, 6, fill="#f0c36d", sw=1)
     # back parts
-    g.rect(xb + pcb, by0 + 74.5, 3.2, 25.5, fill="#c9c9c9", sw=1)  # esp32
     g.rect(xb + pcb, by0 + 30, 10, 7.5, fill="#f7e2a0", sw=1)  # relay
     g.rect(xb + pcb, by0 + 12, 16, 16, fill="#7fb37f", sw=1)  # terminal
     # oops button (beyond the section plane): body through the notch
@@ -493,9 +500,14 @@ def section(out: Path) -> None:
     right(68, ["PCB 1.6 mm, on standoffs", "from the faceplate"], xb + 0.8, by0 + 64)
     right(
         86,
-        ["ESP32 on the back;", "22 mm clear behind", "the board"],
-        xb + pcb + 1.6,
-        by0 + 86,
+        [
+            "ESP32 on the front,",
+            "antenna facing out;",
+            "22 mm clear behind",
+            "the board",
+        ],
+        xb - 1.6,
+        by0 + 96,
     )
     right(
         106, ["M12 socket in a housing", "wall, leads to the terminal"], mx + 6, hh - 6

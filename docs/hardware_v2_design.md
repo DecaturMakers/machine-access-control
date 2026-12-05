@@ -214,10 +214,10 @@ from the top, and sits on the outside over the reader.
 
 ![Faceplate front view mock-up](images/hardware_v2/faceplate-front.svg)
 
-**Board placement.** Parts that face the user are through-hole parts on the front. Everything else
-is on the back, so machine assembly is single-sided. This drawing shows the ESP32 on the back,
-which is option 1 in section 7.5 and is not the recommended placement; the drawing has not been
-redrawn for the other options.
+**Board placement.** Drawn for the recommended WiFi antenna placement (7.5, option 2): the ESP32
+and every other surface-mount part are on the front, beside the parts the user sees, so machine
+assembly is single-sided and the antenna faces out. The back carries only the relay and the
+connectors.
 
 ![Board front and back placement mock-up](images/hardware_v2/board-layout.svg)
 
@@ -312,6 +312,7 @@ Espressif].
 | Vibration | nothing to work loose | sockets can work loose on a planer or jointer; needs a retaining clip or strap |
 | Reset and power quality | our own supervisor and regulator | the dev board's own; genuine boards are fine, clones vary |
 | Antenna choice | either module on one footprint [assumed; verify the land pattern] | buy the matching dev board |
+| Antenna position (7.5) | can go on the front of the board, facing out | too tall for the front; sits on the back facing the machine, or needs the external-antenna version |
 | Supply risk | module is in deep stock (7,000+ of the 32UE at LCSC) | genuine dev boards are stocked (1,660 at DigiKey); clone pinouts and widths differ, so the board must be designed for one |
 | What it gives up | you cannot swap only the ESP32 | costs about $5.50 more per unit and adds a part that can come loose |
 
@@ -368,13 +369,15 @@ enforces in hardware what the server already does.
 quote, the assembly fees from JLCPCB's help pages.
 
 * **What a board house will assemble:** every surface-mount part, including the ESP32 module, and
-  through-hole parts on the same side (relay, terminal block, cable headers). JLCPCB's cheaper
-  "Economic" service allows parts on **one side only** and 2 to 50 boards per order [confirmed,
-  capabilities page].
-* **What is left for us, per board:** the parts on the front face (LCD header and LCD, status LED,
-  reset switch, reader socket), about 35 to 45 solder joints, then plugging in the reader and
-  cables. Roughly 10 to 15 minutes [assumed], against several hours of wiring for V1.
-* **To have the front-face parts soldered too:** JLCPCB's "Standard" service allows both sides, at
+  through-hole parts on the same side. JLCPCB's cheaper "Economic" service allows parts on **one
+  side only** and 2 to 50 boards per order [confirmed, capabilities page].
+* **What is left for us, per board:** the through-hole parts on the other side, then the LCD,
+  reader and cables. With the surface-mount parts on the front (7.5, option 2) that is the relay,
+  terminal block and cable headers on the back, plus soldering the LCD to its header: about 45
+  solder joints, roughly 10 to 15 minutes [assumed], against several hours of wiring for V1. With
+  the surface-mount parts on the back (7.5, option 1) it is the front-face parts instead, and about
+  the same amount of work.
+* **To have both sides soldered:** JLCPCB's "Standard" service allows both sides, at
   a setup fee of $51.12 and stencil fee of $16.42 instead of $8.18 and $1.53, plus fixture fees
   that could not be read. That costs more than it saves at these quantities.
 * **Parts JLCPCB does not stock** (the LCD from another seller, the ID-12LA, a dev board, the
@@ -408,12 +411,12 @@ and about $1.35 per board.
 
 The control box is normally mounted flat against a metal machine. In V1 the ESP32 dev board sits in
 the base with its antenna facing out towards the lid, and nothing but plastic in front of it
-[confirmed by Jason]. The first V2 mock-up puts the ESP32 module on the back of the board, which is
-worse: the antenna faces the machine, about 25 mm from it, and sits between the machine behind and
-the board in front. How much WiFi range that costs cannot be known without a test, but it is a
-step down from V1 and should not be the default.
+[confirmed by Jason]. Putting the ESP32 module on the back of the V2 board would be worse: the
+antenna would face the machine, about 25 mm from it, and sit between the machine behind and the
+board in front. How much WiFi range that costs cannot be known without a test, but it is a step
+down from V1 and should not be the default.
 
-| | 1. Module on the back (as drawn) | 2. Module on the front of the board | 3. External antenna |
+| | 1. Module on the back | 2. Module on the front of the board (as drawn in 6.3) | 3. External antenna |
 |---|---|---|---|
 | Antenna position | Faces the machine, about 25 mm from it, with the board in front | Faces out through the plastic faceplate, about 38 mm from the machine, with nothing but the faceplate in front | Outside the housing, on its side or top |
 | Expected WiFi | Worst of the three [assumed; untested] | Similar to V1 or better [assumed; untested] | Best, and does not depend on how the box is mounted |
@@ -421,10 +424,16 @@ step down from V1 and should not be the default.
 | Board layout | no copper under the antenna, at a board edge | the same, and also away from the LCD's metal bezel and the reader zone | antenna position on the board does not matter |
 | Assembly | all surface-mount parts on the back; front-face parts soldered by hand | either move **all** surface-mount parts to the front and hand-solder the connectors and relay on the back (about the same hand work as before), or pay for double-sided assembly ($51.12 setup and $16.42 stencil instead of $8.18 and $1.53) | as option 1 |
 | Cost per box | none extra | none extra if all surface-mount parts move to the front | module about $0.30 more [confirmed], plus an antenna and cable, not priced |
-| Drawbacks | weak WiFi is likely on metal machines | USB-C, the BOOT button and the debug header are then behind the faceplate, so first flashing happens before the board is mounted, or through a side-facing connector | an antenna stub can be knocked off on movable tools, and is one more sealed opening |
+| Drawbacks | weak WiFi is likely on metal machines | the BOOT button is behind the faceplate, and the USB-C socket has to sit at the board edge to be reachable with the housing open | an antenna stub can be knocked off on movable tools, and is one more sealed opening |
 
 Options 1 and 3 use the same board, because the two modules share a footprint; option 3 is then the
-fix if option 1 proves weak. Option 2 is a different board layout.
+fix if option 1 proves weak. Option 2 is a different board layout. On an option 2 board the
+external-antenna module also fits, if a metal housing is used.
+
+**The plug-in dev board (7.2, option 2) does not fit on the front**: on its sockets it is about 15
+to 20 mm tall [assumed], and the gap to the faceplate is about 10 mm. It would have to sit on the
+back, facing the machine, or use the external-antenna dev board. That is a further reason to prefer
+the soldered module.
 
 **Recommendation: option 2, with all surface-mount parts on the front face**, so the antenna faces
 out as in V1 and assembly stays single-sided. Whichever option is chosen, the prototype should be
@@ -489,10 +498,12 @@ removes most of V1's exposed wiring.
 
 ### 8.6 Programming
 
-* USB-C with a USB-serial chip and automatic reset for the first flash, and a BOOT button on the
-  back. USB can power the board on the bench without M12 power. (With the dev-board option these
-  are on the dev board.)
-* A small header with serial, reset and boot lines for debugging.
+* USB-C with a USB-serial chip and automatic reset for the first flash, and a BOOT button. USB can
+  power the board on the bench without M12 power. (With the dev-board option these are on the dev
+  board.) With the surface-mount parts on the front, the USB-C socket sits at the board edge so a
+  cable can reach it with the housing open; the BOOT button is behind the faceplate and is only a
+  fallback, since automatic reset normally makes it unnecessary.
+* A small header on the back with serial, reset and boot lines for debugging.
 * **OTA stays the normal update path**, as in V1.
 
 ## 9. Firmware impact
@@ -747,7 +758,7 @@ These are notes on common practice, **not a certification or compliance claim**.
 **Ordering:**
 
 12. How many boards in the first order? JLCPCB's cheaper assembly service takes at most 50.
-13. Is hand-soldering the front-face parts (10 to 15 minutes per board) acceptable, or is the
+13. Is hand-soldering the remaining through-hole parts (10 to 15 minutes per board) acceptable, or is the
     dearer double-sided service preferred (7.4)?
 
 **Smaller items:**
