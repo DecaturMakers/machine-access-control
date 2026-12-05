@@ -53,6 +53,9 @@ Conventions used below:
 * **Movable tools:** planer, jointer; later perhaps a contractor table saw; welders are at most a
   stretch goal. **IP54 is sufficient**; they are never used outdoors in rain.
 * **Main concern: the RFID reader**, as the hardest part to source (section 4).
+* **Added 2026-12-05: a recessed reset button** for rebooting the ESP32, pressed with a paperclip
+  through a matching hole in the front of the housing; the hole is closed with a rubber plug or tape
+  (section 1.5).
 
 ## 1. Constraints for the enclosure effort
 
@@ -75,6 +78,8 @@ cable in a metal housing).
   with V1's "LED must be 3.3 V-drivable" rule.
 * **LED styles:** footprints for a through-hole 5 mm/8 mm addressable LED on the front, plus a
   3-pin header for an external pixel such as V1's 12 mm LED. Only one is fitted.
+* **Reset button:** a through-hole tactile switch on the front face, behind a paperclip hole in the
+  faceplate (section 1.5).
 
 What this costs: the board is larger (about 150 x 85 mm, see 1.2), above JLCPCB's 100 x 100 mm
 price tier, and the faceplate layout is fixed by the board. The housing becomes "a box that fits
@@ -90,6 +95,7 @@ this board" rather than "a box that holds loose parts".
 | Back-face height | 20 mm max | relay and terminal plug with wires |
 | Reader zone | no copper pour under or around the reader antenna; at least 20 mm from the LCD's metal bezel and the ESP32 module [assumed] | 125 kHz fields detune near metal and ground planes |
 | ESP32 antenna (WROOM-32E) | at a board edge, 15 mm clear of metal | not needed for WROOM-32UE (external antenna) |
+| Reset button | 6 x 6 mm through-hole tactile switch on the front face, at least 10 mm from the Oops button and the card pocket | the faceplate needs a 2 mm hole over it (section 1.5) |
 
 ### 1.3 Connectors
 
@@ -108,6 +114,8 @@ this board" rather than "a box that holds loose parts".
 * **IP54** for all units, indoor and movable [confirmed by Jason]: gasketed lid/faceplate seam,
   sealed LCD window, and an M12 cap on a lanyard for unplugged movable units. The external card
   pocket is fine at IP54.
+* **Reset hole:** IP54 holds with the plug fitted. Without the plug or tape the 2 mm hole lets in
+  dust and splashes, so the plug is part of the IP54 build.
 * **Temperature:** 0 to +40 °C ambient, up to +50 °C for occasional dry outdoor use in sun
   [assumed]. The standard HD44780 LCD (typically 0 to +50 °C [assumed; not stated on the
   distributor page checked]) is the limiting part; everything else on the board is rated -40 to
@@ -119,6 +127,30 @@ this board" rather than "a box that holds loose parts".
   (section 3), latching JST-XH for the button, the terminal block plug screwed down, LCD on
   standoffs as well as its header, and the reader module (if used) retained by the faceplate or a
   clip, not only by its socket.
+
+### 1.5 Recessed reset button
+
+Requested by Jason (2026-12-05): a way to reboot the ESP32 without opening the housing or pulling
+the M12 plug, recessed so it cannot be pressed by accident.
+
+* **Switch:** a 6 x 6 mm through-hole tactile switch, 7 mm tall, on the front face of the board, for
+  example C&K PTS645SM702LFS (LCSC C285491). The 7 mm height is from LCSC's parameter table; it is
+  not confirmed as the height above the PCB [assumed]. It replaces V1's SMT EN button (SW2 in
+  section 11), so there is one reset button and it works from both the bench and the field.
+* **Recess:** the faceplate's inner surface is about 10 mm above the board, set by the LCD
+  (section 1.2). A 7 mm switch leaves its top about 3 mm behind the faceplate, plus the faceplate's
+  own 2 to 3 mm, so about 5 to 6 mm from the outside [assumed until the faceplate is designed].
+* **Faceplate hole:** 2 mm diameter. A paperclip wire (about 1 mm) fits; a fingertip, glove or pen
+  does not. A printed guide tube from the hole down to about 0.5 mm above the switch keeps the
+  paperclip on the switch and away from the rest of the board.
+* **Plug:** a counterbore on the outside of the hole for a push-in silicone hole plug, or tape over
+  it. The plug part is not chosen or priced yet.
+* **Marking:** a small "RESET" label next to the hole, moulded into the faceplate.
+* **What a press does:** EN goes low and the ESP32 restarts, so the relay opens (section 5). A
+  machine running at the time stops. That is the reason for the recess, and the label should make it
+  clear.
+* **Wiring:** the switch pulls EN to ground, in parallel with the supervisor output (section 7) and
+  the USB auto-reset transistor (section 9).
 
 ## 2. Known problems and how the board addresses them
 
@@ -274,6 +306,10 @@ Reset and brown-out:
 * **APX803S-29 voltage supervisor on EN** in place of the usual RC, so the chip starts cleanly on a
   slowly rising supply (long cable, soft-start supply) and resets cleanly on a sag [assumed from
   common ESP32 practice].
+* **Reset button on EN** (section 1.5). Whether the APX803S output is push-pull or open-drain is not
+  confirmed [assumed: check the datasheet at schematic time]. A 1 kΩ resistor between the supervisor
+  output and EN works either way: the button, auto-reset transistor and watchdog can all pull EN low
+  without shorting a push-pull output, and EN still rises through the module's RC.
 
 External watchdog (problem 2):
 
@@ -306,7 +342,8 @@ External watchdog (problem 2):
 
 ## 9. Programming and debug
 
-* USB-C with a CH340C USB-UART and two-transistor auto-reset, plus BOOT and EN buttons. VBUS feeds
+* USB-C with a CH340C USB-UART and two-transistor auto-reset, plus a BOOT button on the back. The
+  EN (reset) button is the front-face switch from section 1.5. VBUS feeds
   the 5 V rail through a Schottky diode, so a board can be flashed and bench-tested without M12
   power and cannot back-feed the mains enclosure's supply.
 * A 2.54 mm header with TX, RX, GND, 3.3 V, EN and GPIO0 for an external adapter or logic analyzer.
@@ -432,11 +469,12 @@ Extended part has one. URL pattern: `https://www.lcsc.com/product-detail/<LCSC#>
 | J2, J3 | Button header; external LED header | JST B4B-XH-A(LF)(SN) | C144395 | 2 | 0.0522 | Extended (THT) |
 | J4 | Wiegand reader header (fallback) | JST B5B-XH-A(LF)(SN) | C157991 | 1 | 0.091 (qty 5) | Extended (THT) |
 | J5 | M12 lead terminal, plug half | Cixi Kefa KF2EDGK-3.81-8P | C440864 | 1 | 0.4448 | Extended (THT) |
-| SW1, SW2 | BOOT, EN | XKB TS-1187A-B-A-B | C318884 | 2 | 0.0198 (qty 20) | Basic |
+| SW1 | BOOT | XKB TS-1187A-B-A-B | C318884 | 1 | 0.0198 (qty 20) | Basic |
+| SW2 | Reset (EN), front face, recessed | C&K PTS645SM702LFS | C285491 | 1 | not priced | Extended (THT) |
 | (passives) | about 40 R and C | UNI-ROYAL 0603 (C21190, C25804), 100 nF 0603 (C14663), 10 µF 0805 (C15850) | | 40 | 0.0015 to 0.0311 | Basic |
-| | **Priced subtotal** | | | | **6.98 + at most 1.24 passives = 8.22** | |
+| | **Priced subtotal** | | | | **6.96 + at most 1.24 passives = 8.20** | |
 
-Not priced yet: PCF8574T, the G5V-1 in USD, the 8-position terminal header half, the 16-pin LCD
+Not priced yet: the reset switch (LCSC's page did not show a price table), the faceplate hole plug, PCF8574T, the G5V-1 in USD, the 8-position terminal header half, the 16-pin LCD
 header, the ID-12LA socket (2 mm pitch [assumed]), the through-hole addressable LED, auto-reset
 transistors, USB Schottky, bulk capacitor, ferrite. The passive line uses 40 times the most
 expensive passive priced, as an upper bound.
@@ -481,18 +519,18 @@ expensive passive priced, as an upper bound.
 
 ### Cost comparison with V1
 
-Per control box, using priced items only (the board subtotal of $8.22, fixed fees spread over the
+Per control box, using priced items only (the board subtotal of $8.20, fixed fees spread over the
 order, the ID-12LA, the bare LCD, and V1 prices for the button, LED, M12 parts and housing
 placeholder). The PCB itself, shipping, and the unpriced parts above are **not** included.
 
 | | V1 | V2, 10 boards | V2, 25 boards | V2, 50 boards |
 |---|---|---|---|---|
-| Board parts | (dev board, breakout, level converter, relay module) $15.83 | $8.22 | $8.22 | $8.22 |
+| Board parts | (dev board, breakout, level converter, relay module) $15.83 | $8.20 | $8.20 | $8.20 |
 | JLCPCB fixed fees per board | n/a | $4.39 | $1.76 | $0.88 |
 | Reader | $6.26 | $32.50 | $30.88 | $30.88 |
 | LCD | $3.99 (with backpack) | $8.96 | $8.96 | $8.96 |
 | Button, LED, M12 + cable, housing | $41.00 | $41.00 | $41.00 | $41.00 |
-| **Total** | **$67.08** | **$95.07 + PCB + unpriced** | **$90.82 + PCB + unpriced** | **$89.94 + PCB + unpriced** |
+| **Total** | **$67.08** | **$95.05 + PCB + unpriced** | **$90.80 + PCB + unpriced** | **$89.92 + PCB + unpriced** |
 
 The reader is the whole difference: V2's board is cheaper than the V1 parts it replaces, and the
 ID-12LA adds about $25 per unit. With option C the reader costs about $3 to $5 [snapshot], which
@@ -540,7 +578,9 @@ These are research notes on common practice, **not a certification or compliance
    the mains enclosures have flyback diodes?
 6. **Hardware layout:** OK to create `hardware/v2_mcu/` holding a KiCad project (schematic, PCB,
    JLCPCB BOM/CPL exports, README) alongside `hardware/v1_mcu/`?
-7. **Approval:** approve the rest (lid-mounted board, M12 and V1 pinout, 5 V input, CT input and
+7. **Reset button (section 1.5):** OK that it replaces the EN button on the back of the board
+   rather than adding a second one, and that a press drops the relay like any reset?
+8. **Approval:** approve the rest (lid-mounted board, M12 and V1 pinout, 5 V input, CT input and
    not-fitted watchdog footprint, tamper on GPIO35) so the implementation plan can start?
 
 ## Implementation Plan
@@ -569,6 +609,7 @@ before moving to the next. Commit prefix: `Custom MCU PCB - {Milestone}.{Task}`.
   in a copy, not in the committed config, until Jason approves a firmware change); run
   `esphome-configs/2025.11.2/hardware-test.md`.
 * 3.2 Measure: relay state through power-up, EN reset, brown-out and GPIO14 toggling; 5 V current;
+  the recessed reset button through the printed faceplate (paperclip reaches it; a finger does not);
   ID-12LA Tag-in-Range behaviour and read range in the 3D-printed and metal housings; WiFi with the
   32E and 32UE modules.
 * 3.3 Fixes and a second revision if needed.
