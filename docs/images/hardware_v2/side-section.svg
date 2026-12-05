@@ -1,0 +1,94 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='1008' viewBox='0 0 900 1008'>
+<title>V2 control box: side section (mock-up)</title>
+<defs><pattern id='hatch' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='8' stroke='#d98200' stroke-width='1.5'/></pattern><pattern id='solid' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><line x1='0' y1='0' x2='0' y2='6' stroke='#777' stroke-width='1.2'/></pattern></defs>
+<rect width='900' height='1008' fill='#ffffff'/>
+<text x='450.0' y='36.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='15' text-anchor='middle' fill='#111' font-weight='bold'>Side section through the control box (front of the box on the left)</text>
+<rect x='276.0' y='102.0' width='261.6' height='18.0' rx='0.0' fill='url(#solid)' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='276.0' y='804.0' width='261.6' height='18.0' rx='0.0' fill='url(#solid)' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='519.6' y='120.0' width='18.0' height='684.0' rx='0.0' fill='url(#solid)' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='276.0' y='120.0' width='18.0' height='138.0' rx='0.0' fill='#bcd3ea' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='276.0' y='354.0' width='18.0' height='223.2' rx='0.0' fill='#bcd3ea' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='276.0' y='586.8' width='18.0' height='217.2' rx='0.0' fill='#bcd3ea' fill-opacity='1.0' stroke='#222' stroke-width='1.2'/>
+<rect x='276.0' y='258.0' width='18.0' height='96.0' rx='0.0' fill='#e9f6e2' fill-opacity='1.0' stroke='#222' stroke-width='0.8'/>
+<rect x='378.0' y='162.0' width='9.6' height='600.0' rx='0.0' fill='#2e8b57' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='294.0' y='198.0' width='51.6' height='216.0' rx='0.0' fill='#9fc79a' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='345.6' y='210.0' width='32.4' height='18.0' rx='0.0' fill='#333' fill-opacity='1.0' stroke='#222' stroke-width='0.6'/>
+<rect x='309.0' y='351.0' width='42.0' height='150.0' rx='0.0' fill='#f5f5f5' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='351.0' y='360.0' width='27.0' height='132.0' rx='0.0' fill='#333' fill-opacity='1.0' stroke='#222' stroke-width='0.6'/>
+<rect x='240.0' y='165.6' width='36.0' height='592.8' rx='0.0' fill='#cfe4f7' fill-opacity='0.6' stroke='#1f5f99' stroke-width='1.2'/>
+<rect x='255.6' y='132.0' width='4.8' height='549.6' rx='0.0' fill='#1f5f99' fill-opacity='1.0' stroke='#1f5f99' stroke-width='0.5'/>
+<rect x='336.0' y='564.0' width='24.0' height='36.0' rx='0.0' fill='#888' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='336.0' y='576.0' width='21.0' height='12.0' rx='0.0' fill='#555' fill-opacity='1.0' stroke='#222' stroke-width='0.6'/>
+<rect x='356.4' y='564.0' width='21.6' height='36.0' rx='0.0' fill='#aaa' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='294.0' y='568.8' width='39.0' height='8.4' rx='0.0' fill='#bcd3ea' fill-opacity='1.0' stroke='#222' stroke-width='0.8'/>
+<rect x='294.0' y='586.8' width='39.0' height='8.4' rx='0.0' fill='#bcd3ea' fill-opacity='1.0' stroke='#222' stroke-width='0.8'/>
+<rect x='268.8' y='573.0' width='13.2' height='18.0' rx='3.0' fill='#222' fill-opacity='1.0' stroke='#222' stroke-width='0.6'/>
+<rect x='358.8' y='609.0' width='19.2' height='153.0' rx='0.0' fill='#c9c9c9' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='358.8' y='726.0' width='19.2' height='36.0' rx='0.0' fill='#f0c36d' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='387.6' y='342.0' width='60.0' height='45.0' rx='0.0' fill='#f7e2a0' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='387.6' y='234.0' width='96.0' height='96.0' rx='0.0' fill='#7fb37f' fill-opacity='1.0' stroke='#222' stroke-width='1'/>
+<rect x='222.0' y='603.0' width='54.0' height='78.0' rx='6.0' fill='none' fill-opacity='1.0' stroke='#b33' stroke-width='1' stroke-dasharray='4 3'/>
+<rect x='276.0' y='618.0' width='168.0' height='48.0' rx='0.0' fill='none' fill-opacity='1.0' stroke='#b33' stroke-width='1' stroke-dasharray='4 3'/>
+<rect x='429.6' y='132.0' width='72.0' height='72.0' rx='0.0' fill='none' fill-opacity='1.0' stroke='#555' stroke-width='1' stroke-dasharray='4 3'/>
+<line x1='465.6' y1='204.0' x2='459.6' y2='234.0' stroke='#b36b00' stroke-width='2'/>
+<text x='192.0' y='80.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>card or fob drops in</text>
+<text x='192.0' y='94.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>from the top</text>
+<line x1='198.0' y1='84.0' x2='258.0' y2='132.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='258.0' cy='132.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='192.0' y='267.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>LCD window in faceplate</text>
+<line x1='198.0' y1='264.0' x2='285.0' y2='306.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='285.0' cy='306.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='192.0' y='385.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>card / fob pocket on the</text>
+<text x='192.0' y='399.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>outside; card held flat</text>
+<text x='192.0' y='413.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>against the faceplate</text>
+<line x1='198.0' y1='396.0' x2='240.0' y2='426.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='240.0' cy='426.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='192.0' y='666.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>Oops button (dashed):</text>
+<text x='192.0' y='680.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>16 mm, body about</text>
+<text x='192.0' y='694.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>30 mm deep, through</text>
+<text x='192.0' y='708.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>the board notch</text>
+<line x1='198.0' y1='684.0' x2='222.0' y2='642.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='222.0' cy='642.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='192.0' y='529.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>RESET: 2 mm hole with plug,</text>
+<text x='192.0' y='543.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>printed guide tube,</text>
+<text x='192.0' y='557.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='end' fill='#111'>switch top about 10 mm in</text>
+<line x1='198.0' y1='540.0' x2='268.8' y2='582.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='268.8' cy='582.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='128.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>faceplate, about 3 mm</text>
+<text x='573.6' y='142.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>(non-metallic)</text>
+<line x1='567.6' y1='132.0' x2='288.0' y2='138.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='288.0' cy='138.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='217.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>LCD and its header set the</text>
+<text x='573.6' y='231.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>faceplate-to-board gap:</text>
+<text x='573.6' y='245.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>about 14 mm</text>
+<line x1='567.6' y1='228.0' x2='354.0' y2='234.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='354.0' cy='234.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='332.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>terminal and relay</text>
+<text x='573.6' y='346.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>on the back</text>
+<line x1='567.6' y1='336.0' x2='435.6' y2='306.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='435.6' cy='306.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='428.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>RFID reader (module or PCB</text>
+<text x='573.6' y='442.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>antenna), behind the card</text>
+<line x1='567.6' y1='432.0' x2='357.0' y2='438.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='357.0' cy='438.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='524.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>PCB 1.6 mm, on standoffs</text>
+<text x='573.6' y='538.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>from the faceplate</text>
+<line x1='567.6' y1='528.0' x2='382.8' y2='546.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='382.8' cy='546.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='618.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>ESP32 on the front,</text>
+<text x='573.6' y='632.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>antenna facing out;</text>
+<text x='573.6' y='646.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>22 mm clear behind</text>
+<text x='573.6' y='660.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>the board</text>
+<line x1='567.6' y1='636.0' x2='368.4' y2='738.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='368.4' cy='738.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<text x='573.6' y='56.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>M12 socket (dashed): in a side</text>
+<text x='573.6' y='70.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='start' fill='#111'>wall, away from the ESP32 antenna</text>
+<line x1='567.6' y1='60.0' x2='501.6' y2='156.0' stroke='#555' stroke-width='0.8'/>
+<circle cx='501.6' cy='156.0' r='3.0' fill='#555' stroke='#555' stroke-width='0.5'/>
+<line x1='276.0' y1='912.0' x2='537.6' y2='912.0' stroke='#555' stroke-width='0.8'/>
+<line x1='276.0' y1='900.0' x2='276.0' y2='924.0' stroke='#555' stroke-width='0.8'/>
+<line x1='537.6' y1='900.0' x2='537.6' y2='924.0' stroke='#555' stroke-width='0.8'/>
+<text x='406.8' y='906.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#555'>about 44 mm deep overall</text>
+<text x='450.0' y='960.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#666'>Parts at different positions across the box are shown together in one view.</text>
+<text x='450.0' y='987.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#666'>Mock-up for discussion. Not to scale for manufacture; all dimensions are placeholders.</text>
+</svg>

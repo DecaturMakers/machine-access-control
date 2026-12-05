@@ -12,6 +12,39 @@ Version 1 Hardware
 
 This describes the initial Version 1 MCU hardware, essentially a prototype assembled from off-the-shelf components and fitted in a 3D printed enclosure.
 
+.. _hardware.v1.photos:
+
+Photos
+++++++
+
+A control box mounted on a laser cutter. The LCD shows the machine status, the red "Oops" button reports a problem, the LED shows status, and the clear acrylic pocket on the right holds an RFID card or key fob over the reader.
+
+.. image:: ../../hardware/v1_mcu/photos/laser-front.jpg
+   :alt: Version 1 control box on a laser cutter, with an empty card pocket
+   :width: 600px
+
+A user drops their card or fob into the pocket from the top and leaves it there while using the machine. Removing it logs them out.
+
+.. image:: ../../hardware/v1_mcu/photos/laser-card-inserted.jpg
+   :alt: Version 1 control box with an RFID card in the pocket
+   :width: 600px
+
+Control boxes on a milling machine (above its digital readout) and on a bandsaw.
+
+.. image:: ../../hardware/v1_mcu/photos/mill.jpg
+   :alt: Version 1 control box mounted above a milling machine's digital readout
+   :width: 400px
+
+.. image:: ../../hardware/v1_mcu/photos/bandsaw.jpg
+   :alt: Version 1 control box mounted on a bandsaw
+   :width: 400px
+
+Inside the box. The base (top) holds the relay module and the ESP32 on its screw-terminal breakout; the lid (bottom) holds the LCD, the Oops button, the status LED and the RFID reader.
+
+.. image:: ../../hardware/v1_mcu/photos/inside.jpg
+   :alt: Inside a Version 1 control box
+   :width: 500px
+
 .. _hardware.v1.components:
 
 Components
