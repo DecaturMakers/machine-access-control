@@ -55,6 +55,28 @@ FLEET_TIMEOUT_THRESHOLD: int = 2
 #: avoid spamming the channel during a sustained disk hang.
 FLEET_TIMEOUT_COOLDOWN_SEC: float = 300.0
 
+#: Maximum length of an MCU-reported reset reason that we keep. The value
+#: ends up in log lines, Slack messages and a Prometheus label, so it is
+#: bounded; ESPHome's longest reason string is about 50 characters.
+RESET_REASON_MAX_LEN: int = 100
+
+
+def normalize_reset_reason(value: Any) -> Optional[str]:
+    """Return a cleaned-up MCU reset reason, or None if it is unknown.
+
+    The reset reason is optional, free-text, and comes from the MCU: older
+    firmware does not send it, and newer firmware can send an empty string on
+    its first heartbeat after boot. Anything that is not a non-blank string is
+    treated as unknown; this must never raise, since it runs on every MCU
+    update.
+    """
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    if not value:
+        return None
+    return value[:RESET_REASON_MAX_LEN]
+
 
 class StateSaveTimeoutError(Exception):
     """Raised when persisting machine state to disk exceeds the budget.
@@ -505,6 +527,15 @@ class MachineState:
         self.display_text: str = self.DEFAULT_DISPLAY_TEXT
         #: Uptime of the machine's ESP32 in seconds
         self.uptime: float = 0.0
+        #: Why the machine's ESP32 last reset, as most recently reported by
+        #: it for its current boot; None if unknown (older firmware does
+        #: not report it).
+        self.reset_reason: Optional[str] = None
+        #: True when a reboot was detected without a reset reason and none
+        #: has been reported since. The first later update that carries a
+        #: reason is then logged (and sent to Slack) as the reason for that
+        #: reboot. See :meth:`update`.
+        self.reset_reason_pending: bool = False
         #: RGB values for status LED; floats 0 to 1
         self.status_led_rgb: Tuple[float, float, float] = (0.0, 0.0, 0.0)
         #: status LED brightness value; float 0 to 1
@@ -583,6 +614,8 @@ class MachineState:
                     "current_amps": self.current_amps,
                     "display_text": self.display_text,
                     "uptime": self.uptime,
+                    "reset_reason": self.reset_reason,
+                    "reset_reason_pending": self.reset_reason_pending,
                     "status_led_rgb": self.status_led_rgb,
                     "status_led_brightness": self.status_led_brightness,
                     "wifi_signal_db": self.wifi_signal_db,
@@ -819,17 +852,22 @@ class MachineState:
                         setattr(self, k, v)
         logger.debug("State loaded.")
 
-    async def _handle_reboot(self) -> None:
+    async def _handle_reboot(self, reset_reason: Optional[str] = None) -> None:
         """Handle when the ESP32 (MCU) has rebooted since last checkin.
 
         This logs out the current user if logged in and resets the machine state.
         An Oopsed or locked-out machine keeps its relay off and its Oops /
         lock-out display; otherwise, always-enabled machines restore the
         always-on state.
+
+        ``reset_reason`` is the (normalized) reset reason the MCU reported in
+        the update that revealed the reboot, or None if it reported none.
         """
+        reason: str = reset_reason or "unknown"
         logging.getLogger("AUTH").warning(
-            "Machine %s rebooted; resetting relay and RFID state",
+            "Machine %s rebooted (reset reason: %s); resetting relay and RFID state",
             self.machine.display_name,
+            reason,
         )
         # locking handled in update()
         # A reboot resets the machine (logs out any user, resets the relay):
@@ -870,7 +908,32 @@ class MachineState:
         if not slack:
             # Slack integration is not enabled
             return
-        await slack.admin_log(f"Machine {self.machine.display_name} has rebooted.")
+        await slack.admin_log(
+            f"Machine {self.machine.display_name} has rebooted "
+            f"(reset reason: {reason})."
+        )
+
+    async def _handle_late_reset_reason(self, reset_reason: str) -> None:
+        """Report the reset reason for a reboot that was detected without one.
+
+        The MCU can send its first update after boot before it has worked out
+        its reset reason, so the reboot is reported as "unknown". This reports
+        the reason once, when a later update of the same boot supplies it.
+        """
+        logger.warning(
+            "Machine %s reported reset reason for last reboot: %s",
+            self.machine.display_name,
+            reset_reason,
+        )
+        # log to Slack, if enabled
+        slack: Optional["SlackHandler"] = current_app.config.get("SLACK_HANDLER")
+        if not slack:
+            # Slack integration is not enabled
+            return
+        await slack.admin_log(
+            f"Machine {self.machine.display_name} reset reason for last reboot: "
+            f"{reset_reason}."
+        )
 
     def lockout(self) -> None:
         """Lock-out the machine."""
@@ -968,8 +1031,16 @@ class MachineState:
         internal_temperature_c: Optional[float] = None,
         amps: Optional[float] = None,
         second_relay_state: Optional[bool] = None,
+        reset_reason: Optional[Any] = None,
     ) -> Dict[str, str | bool | float | List[float]]:
-        """Handle an update to the machine via API."""
+        """Handle an update to the machine via API.
+
+        ``reset_reason`` is the MCU's optional, free-text reason for its last
+        reset. It is stored, and reported (logs and Slack) only when a reboot
+        is detected, or once afterwards if the reboot was detected before the
+        MCU had a reason to report.
+        """
+        reason: Optional[str] = normalize_reset_reason(reset_reason)
         if second_relay_state is not None and self.machine.second_relay is None:
             logger.debug(
                 "MCU %s reported second_relay_state=%s but no second_relay "
@@ -982,15 +1053,26 @@ class MachineState:
         with self._lock:
             if amps is not None:
                 self.current_amps = amps
+            rebooted: bool = uptime is not None and uptime < self.uptime
+            if rebooted:
+                logger.warning(
+                    "Uptime of %s is less than last uptime of %s; machine "
+                    "control unit has rebooted (reset reason: %s)",
+                    uptime,
+                    self.uptime,
+                    reason or "unknown",
+                )
+                # Overwrite, even with None: a reason stored before this
+                # reboot says nothing about it.
+                self.reset_reason = reason
+                self.reset_reason_pending = reason is None
+                await self._handle_reboot(reason)
+            elif reason is not None:
+                self.reset_reason = reason
+                if self.reset_reason_pending:
+                    self.reset_reason_pending = False
+                    await self._handle_late_reset_reason(reason)
             if uptime is not None:
-                if uptime < self.uptime:
-                    logger.warning(
-                        "Uptime of %s is less than last uptime of %s; machine "
-                        "control unit has rebooted",
-                        uptime,
-                        self.uptime,
-                    )
-                    await self._handle_reboot()
                 self.uptime = uptime
             if wifi_signal_db is not None:
                 self.wifi_signal_db = wifi_signal_db

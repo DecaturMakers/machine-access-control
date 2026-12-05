@@ -206,6 +206,7 @@ This section uses the `$machine` template variable to show detailed stats for a 
 | `machine_current_amps` | Gauge | Current amperage draw (if applicable) | display_name, machine_name |
 | `machine_known_user` | Gauge | Known user RFID present (1) or not (0) | display_name, machine_name |
 | `machine_uptime_seconds` | Gauge | Machine controller uptime in seconds | display_name, machine_name |
+| `machine_reset_reason_info` | Gauge | Always `1`; the `reset_reason` label is the reset reason most recently reported by the machine controller, or `unknown` | display_name, machine_name, reset_reason |
 | `machine_wifi_signal_db` | Gauge | WiFi signal strength in dB | display_name, machine_name |
 | `machine_wifi_signal_percent` | Gauge | WiFi signal strength as percentage | display_name, machine_name |
 | `machine_esp_temperature_c` | Gauge | ESP32 internal temperature (°C) | display_name, machine_name |

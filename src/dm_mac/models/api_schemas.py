@@ -33,6 +33,13 @@ class MachineUpdateRequest(BaseModel):
         "MCU; reported for observability only and never used in "
         "authorization decisions. Older firmware omits this field.",
     )
+    reset_reason: Optional[str] = Field(
+        default=None,
+        description="Why the ESP32 (MCU) last reset, as free text (e.g. "
+        "'Reset due to task watchdog'). Logged and sent to Slack when the "
+        "server detects that the MCU has rebooted. Older firmware omits this "
+        "field; a missing or empty value means unknown.",
+    )
 
 
 class MachineUpdateResponse(BaseModel):

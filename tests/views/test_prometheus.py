@@ -65,6 +65,7 @@ class TestPrometheus:
         mill.state.rfid_present_since = now - 30
         mill.state.current_user = jantman
         mill.state.uptime = 123
+        mill.state.reset_reason = "Reset due to task watchdog"
         mill.state.wifi_signal_db = 35
         mill.state.wifi_signal_percent = 90
         mill.state.internal_temperature_c = 102
@@ -212,6 +213,14 @@ class TestPrometheus:
         machine_uptime_seconds{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
         machine_uptime_seconds{display_name="esp32test",machine_name="esp32test"} 0.0
         machine_uptime_seconds{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
+        # HELP machine_reset_reason_info The reset reason most recently reported by the machine's control unit, as the reset_reason label; value is always 1
+        # TYPE machine_reset_reason_info gauge
+        machine_reset_reason_info{display_name="Metal Mill",machine_name="metal-mill",reset_reason="Reset due to task watchdog"} 1.0
+        machine_reset_reason_info{display_name="hammer",machine_name="hammer",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="permissive-lathe",machine_name="permissive-lathe",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="esp32test",machine_name="esp32test",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="always-on-machine",machine_name="always-on-machine",reset_reason="unknown"} 1.0
         # HELP machine_wifi_signal_db The machine WiFi signal in dB
         # TYPE machine_wifi_signal_db gauge
         machine_wifi_signal_db{display_name="Metal Mill",machine_name="metal-mill"} 35.0
@@ -410,6 +419,14 @@ class TestPrometheus:
         machine_uptime_seconds{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
         machine_uptime_seconds{display_name="esp32test",machine_name="esp32test"} 0.0
         machine_uptime_seconds{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
+        # HELP machine_reset_reason_info The reset reason most recently reported by the machine's control unit, as the reset_reason label; value is always 1
+        # TYPE machine_reset_reason_info gauge
+        machine_reset_reason_info{display_name="Metal Mill",machine_name="metal-mill",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="hammer",machine_name="hammer",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="permissive-lathe",machine_name="permissive-lathe",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="esp32test",machine_name="esp32test",reset_reason="unknown"} 1.0
+        machine_reset_reason_info{display_name="always-on-machine",machine_name="always-on-machine",reset_reason="unknown"} 1.0
         # HELP machine_wifi_signal_db The machine WiFi signal in dB
         # TYPE machine_wifi_signal_db gauge
         machine_wifi_signal_db{display_name="Metal Mill",machine_name="metal-mill"} 0.0

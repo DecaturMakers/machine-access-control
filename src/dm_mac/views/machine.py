@@ -57,6 +57,12 @@ async def update() -> Tuple[Response, int]:
         °C.
     - ``amps`` (float; optional) - amperage value from the current clamp
         ammeter, if present, or 0.0 otherwise.
+    - ``second_relay_state`` (boolean; optional) - actual state of the second
+        relay as known to the MCU.
+    - ``reset_reason`` (string; optional) - why the ESP32 (MCU) last reset,
+        e.g. ``Reset due to task watchdog``. Sent on every update by firmware
+        that supports it; missing or empty means unknown. Logged and sent to
+        Slack when a reboot of the MCU is detected.
     """
     # EXAMPLE Payloads for ESP without amperage sensor
     #

@@ -78,6 +78,49 @@ configuration (see :ref:`configuration.machines-json.second_relay`):
   ``second_relay`` configured this is always ``false``. Firmware that does
   not know about this field simply ignores it.
 
+.. _http-api.reset-reason:
+
+MCU Reset Reason
+----------------
+
+``POST /api/machine/update`` accepts an optional additive request field,
+``reset_reason`` (string): why the ESP32 last reset, as free text from
+ESPHome's ``debug`` component (for example ``Reset due to power-on event``,
+``Reset due to task watchdog``, ``Brownout reset (software or hardware)`` or
+``Software reset via esp_restart``). Firmware that supports it sends it on
+every update. A missing, empty or non-string value means "unknown"; values
+longer than 100 characters are truncated. The response is not affected.
+
+The server stores the latest value and reports it only when it detects that
+the MCU has rebooted (an update whose ``uptime`` is lower than the previous
+one):
+
+* a ``WARNING`` log line from ``dm_mac.models.machine``: ``Uptime of 3.5 is
+  less than last uptime of 1000.0; machine control unit has rebooted (reset
+  reason: Reset due to task watchdog)``
+* a ``WARNING`` log line from the ``AUTH`` logger: ``Machine hammer rebooted
+  (reset reason: Reset due to task watchdog); resetting relay and RFID state``
+* a message in the Slack control channel, if Slack is configured (see
+  :ref:`slack.reboot`).
+
+Units running firmware that does not send the field are reported with
+``reset reason: unknown``. The first update after boot can also arrive before
+the MCU has determined its reset reason; in that case the reboot is reported
+as ``unknown`` and the reason is reported once, when a later update carries
+it: ``Machine hammer reported reset reason for last reboot: Reset due to task
+watchdog``.
+
+The latest value is also exposed as the ``reset_reason`` label of the
+``machine_reset_reason_info`` Prometheus metric.
+
+.. warning::
+
+   Deploy a server version that accepts ``reset_reason`` (0.16.0 or later)
+   **before** flashing any unit with firmware that sends it. Older servers
+   answer every update that contains the field with HTTP 500; the firmware
+   counts those as failed POSTs and its liveness watchdog eventually reboots
+   the unit.
+
 The ``display`` field is byte-identical between pre-feature and post-feature
 servers for any given (machine, operator, machine state) tuple. ``second_relay``
 configuration never causes LCD changes.
@@ -176,6 +219,11 @@ Prometheus Metrics
 
 Returns Prometheus-compatible metrics in ``text/plain`` format. This endpoint
 is not included in the OpenAPI spec as it does not return JSON.
+
+``machine_reset_reason_info`` has one sample per machine with value ``1`` and
+a ``reset_reason`` label holding the reset reason most recently reported by
+that machine's control unit, or ``unknown`` (see
+:ref:`http-api.reset-reason`).
 
 For machines with ``second_relay`` configured, the following additional
 metrics are emitted (one sample per machine, with labels ``machine_name``,

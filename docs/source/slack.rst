@@ -80,6 +80,23 @@ When a user with ``oops_override`` authorization performs an override login on a
 
 No notification is posted to the ``SLACK_OOPS_CHANNEL_ID`` channel for override events. This prevents confusing "un-oops" or "unlock" messages from appearing in the public channel when repair members are testing machines. When the override user removes their card, a logout message is posted to the control channel with an ``(override session)`` suffix.
 
+.. _slack.reboot:
+
+Control Unit Reboot Notifications
+---------------------------------
+
+When the server detects that a machine's control unit (MCU) has rebooted, a notification is posted to the ``SLACK_CONTROL_CHANNEL_ID`` channel with the reset reason reported by the unit:
+
+    ``Machine <machine name> has rebooted (reset reason: <reason>).``
+
+The reason is free text from the unit's firmware, e.g. ``Reset due to power-on event``, ``Reset due to task watchdog``, ``Brownout reset (software or hardware)`` or ``Software reset via esp_restart``. It is ``unknown`` for units running firmware that does not report it.
+
+A unit can also send its first update after booting before it has determined its reset reason. The reboot is then reported with ``reset reason: unknown`` and one follow-up message is posted when the reason arrives:
+
+    ``Machine <machine name> reset reason for last reboot: <reason>.``
+
+See :ref:`http-api.reset-reason` for the corresponding log lines.
+
 .. _slack.second_relay:
 
 Second Relay Messaging

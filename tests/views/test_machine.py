@@ -1015,7 +1015,9 @@ class TestReboot:
         assert ms.last_update == 1689477248.0
         assert ms.status_led_rgb == (0.0, 0.0, 0.0)
         assert ms.status_led_brightness == 0.0
-        assert slack.mock_calls == [call.admin_log("Machine hammer has rebooted.")]
+        assert slack.mock_calls == [
+            call.admin_log("Machine hammer has rebooted (reset reason: unknown).")
+        ]
 
 
 @freeze_time("2023-07-16 03:14:08", tz_offset=0)
