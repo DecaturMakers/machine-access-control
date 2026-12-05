@@ -279,5 +279,5 @@ We have a special process for developing features. When asked to begin work on a
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan
-at specs/20261121-083531-json-logging/plan.md
+at specs/20261205-171005-mcu-reset-reason/plan.md
 <!-- SPECKIT END -->
