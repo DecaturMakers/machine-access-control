@@ -5,6 +5,8 @@ import os
 import pickle
 import time
 from pathlib import Path
+from typing import Any
+from typing import Optional
 from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
 from unittest.mock import Mock
@@ -13,10 +15,12 @@ from unittest.mock import patch
 
 import pytest
 
+from dm_mac.models.machine import RESET_REASON_MAX_LEN
 from dm_mac.models.machine import FleetTimeoutTracker
 from dm_mac.models.machine import Machine
 from dm_mac.models.machine import MachineState
 from dm_mac.models.machine import StateSaveTimeoutError
+from dm_mac.models.machine import normalize_reset_reason
 from dm_mac.models.users import User
 from dm_mac.models.users import UsersConfig
 
@@ -154,6 +158,8 @@ class TestSaveCache(MachineStateTester):
             "current_amps": 0,
             "display_text": MachineState.DEFAULT_DISPLAY_TEXT,
             "uptime": 0,
+            "reset_reason": None,
+            "reset_reason_pending": False,
             "status_led_rgb": (0, 0, 0),
             "status_led_brightness": 0,
             "wifi_signal_db": None,
@@ -207,6 +213,8 @@ class TestSaveCache(MachineStateTester):
             "current_amps": 12,
             "display_text": MachineState.DEFAULT_DISPLAY_TEXT,
             "uptime": 0,
+            "reset_reason": None,
+            "reset_reason_pending": False,
             "status_led_rgb": (0.25, 0.3, 0.4),
             "status_led_brightness": 0.25,
             "wifi_signal_db": 0.25,
@@ -854,3 +862,64 @@ class TestFleetTimeoutNotification(MachineStateTester):
                         await self.cls.save_cache()
                     await asyncio.sleep(0)
         slack.app.client.chat_postMessage.assert_not_called()
+
+
+class TestNormalizeResetReason:
+    """Test normalize_reset_reason()."""
+
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("Reset due to task watchdog", "Reset due to task watchdog"),
+            ("  Reset due to power-on event \n", "Reset due to power-on event"),
+            ("", None),
+            ("   ", None),
+            (None, None),
+            (5, None),
+            (True, None),
+            (["Power on"], None),
+            ({"reason": "Power on"}, None),
+            ("x" * 250, "x" * RESET_REASON_MAX_LEN),
+        ],
+    )
+    def test_normalize(self, value: Any, expected: Optional[str]) -> None:
+        """Test that only non-blank strings are kept, stripped and bounded."""
+        assert normalize_reset_reason(value) == expected
+
+
+class TestResetReasonCache(MachineStateTester):
+    """Test persistence of the reset reason fields."""
+
+    def test_init_defaults(self) -> None:
+        """Test that the reset reason is unknown and not pending by default."""
+        assert self.cls.reset_reason is None
+        assert self.cls.reset_reason_pending is False
+
+    def test_load_from_cache_backward_compat(self, tmp_path: Path) -> None:
+        """Test that a pickle written before these fields existed loads."""
+        state = {
+            "machine_name": "MachineName",
+            "last_checkin": 1234.5,
+            "relay_desired_state": True,
+            "uptime": 99.0,
+        }
+        self.cls._state_path = str(tmp_path) + "/MachineName-state.pickle"
+        with open(os.path.join(tmp_path, "MachineName-state.pickle"), "wb") as f:
+            pickle.dump(state, f, pickle.HIGHEST_PROTOCOL)
+        self.cls._load_from_cache()
+        assert self.cls.uptime == 99.0
+        assert self.cls.relay_desired_state is True
+        assert self.cls.reset_reason is None
+        assert self.cls.reset_reason_pending is False
+
+    def test_save_load_roundtrip(self, tmp_path: Path) -> None:
+        """Test that the reset reason fields survive a save and load."""
+        self.cls._state_path = str(tmp_path) + "/MachineName-state.pickle"
+        self.cls.reset_reason = "Brownout reset (software or hardware)"
+        self.cls.reset_reason_pending = True
+        self.cls._save_cache()
+        self.cls.reset_reason = None
+        self.cls.reset_reason_pending = False
+        self.cls._load_from_cache()
+        assert self.cls.reset_reason == "Brownout reset (software or hardware)"
+        assert self.cls.reset_reason_pending is True

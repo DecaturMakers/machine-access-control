@@ -147,6 +147,7 @@ script:
             root["wifi_signal_percent"] = id(wifi_signal_percent).state;
             root["internal_temperature_c"] = id(internal_temperature_c).state;
             root["second_relay_state"] = id(relay2_output).state;
+            root["reset_reason"] = id(reset_reason_sensor).state;
           capture_response: true
           on_response:
             then:
@@ -266,17 +267,30 @@ binary_sensor:
             id(my_display).print("OOPS!");
         - script.execute: post_to_mac
 
-# Report why the chip last reset (e.g. "Task watchdog reset",
-# "Software reset via esp_restart", "Power on reset") as a diagnostic
-# entity via the ESPHome API, so after an incident we can tell how a
-# unit came back. Not sent in the heartbeat JSON: the server's
-# MachineState.update() rejects unknown fields.
+# Report why the chip last reset (e.g. "Reset due to task watchdog",
+# "Software reset via esp_restart", "Reset due to power-on event"), so
+# after an incident we can tell how a unit came back. It is a diagnostic
+# entity in the ESPHome API and is also sent as "reset_reason" in every
+# POST to mac_url (see post_to_mac); the server logs it and includes it
+# in the Slack message when it detects that this unit has rebooted.
+#
+# The debug component publishes this sensor once setup has finished, so
+# the first POST after boot (wifi on_connect) can go out with an empty
+# string. The server treats that as unknown and reports the reason when
+# a later POST carries it.
+#
+# The server must be running a version that accepts "reset_reason"
+# (machine-access-control 0.16.0 or later) BEFORE a unit is flashed with this
+# config. Older servers answer every POST that has the field with HTTP
+# 500, which counts as a POST failure here until the liveness watchdog
+# reboots the unit.
 debug:
 
 text_sensor:
   - platform: debug
     reset_reason:
       name: "Reset Reason"
+      id: reset_reason_sensor
 
 button:
   - platform: restart

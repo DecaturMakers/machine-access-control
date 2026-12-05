@@ -148,6 +148,11 @@ class PromCustomCollector:
         uptime: LabeledGaugeMetricFamily = LabeledGaugeMetricFamily(
             "machine_uptime_seconds", "The machine uptime seconds"
         )
+        reset_reason: LabeledGaugeMetricFamily = LabeledGaugeMetricFamily(
+            "machine_reset_reason_info",
+            "The reset reason most recently reported by the machine's control "
+            "unit, as the reset_reason label; value is always 1",
+        )
         wifi_db: LabeledGaugeMetricFamily = LabeledGaugeMetricFamily(
             "machine_wifi_signal_db", "The machine WiFi signal in dB"
         )
@@ -206,6 +211,9 @@ class PromCustomCollector:
             current_amps.add_metric(labels, m.state.current_amps)
             m_user.add_metric(labels, 1 if m.state.current_user else 0)
             uptime.add_metric(labels, m.state.uptime)
+            reset_reason.add_metric(
+                {**labels, "reset_reason": m.state.reset_reason or "unknown"}, 1
+            )
             wifi_db.add_metric(labels, m.state.wifi_signal_db or 0)
             wifi_percent.add_metric(labels, m.state.wifi_signal_percent or 0)
             temp_c.add_metric(labels, m.state.internal_temperature_c or 0)
@@ -259,6 +267,7 @@ class PromCustomCollector:
         yield current_amps
         yield m_user
         yield uptime
+        yield reset_reason
         yield wifi_db
         yield wifi_percent
         yield temp_c

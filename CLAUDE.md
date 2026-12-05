@@ -163,7 +163,7 @@ On every push to `main`, `.github/workflows/release.yml` compares the `pyproject
 
 ### Request Flow
 
-1. **MCU Update Request**: ESP32 POSTs to `/machine/update` with current state (RFID value, oops button, uptime, WiFi signal, temperature, optional amperage)
+1. **MCU Update Request**: ESP32 POSTs to `/machine/update` with current state (RFID value, oops button, uptime, WiFi signal, temperature, optional amperage, optional `reset_reason`)
 2. **Authentication**: Server looks up user by RFID fob code (zero-padded to 10 chars)
 3. **Authorization**: Checks if user has any of the required authorizations from `machines.json::authorizations_or` list
 4. **State Update**: Updates machine state, persists to disk, optionally logs to Slack
@@ -203,6 +203,29 @@ as `/api/machine/*`):
   display_name, derived `status`, relay, oops, locked_out, current_user,
   last_checkin, last_update).
 - `GET /metrics`: Prometheus metrics endpoint
+
+### MCU Reboot Detection and Reset Reason
+
+`MachineState.update()` treats an update whose `uptime` is lower than the stored
+one as an MCU reboot and calls `_handle_reboot()` (logs out the user, resets the
+relay, fires the `reboot` webhook, posts to the Slack control channel).
+
+The optional `reset_reason` request field (free text from ESPHome's `debug`
+component; sent on every update by the 2026.10.2 firmware) is normalized by
+`normalize_reset_reason()` (non-string/blank → `None`, capped at
+`RESET_REASON_MAX_LEN`) and stored in `MachineState.reset_reason`. It is only
+*reported* on reboot: in the `dm_mac.models.machine` and `AUTH` warnings and in
+the Slack message `Machine X has rebooted (reset reason: Y).`, with `unknown`
+when the reboot-revealing update had none (a value stored before the reboot is
+never used). The first update after boot can precede the firmware publishing
+the sensor, so a reboot reported as `unknown` sets
+`MachineState.reset_reason_pending`, and the first later update with a reason
+reports it once (`_handle_late_reset_reason()`). The latest value is the
+`reset_reason` label of the `machine_reset_reason_info` Prometheus gauge.
+
+Rollout order: the server must accept the field (0.16.0+) before any unit is
+flashed with firmware that sends it, since unknown fields in
+`/api/machine/update` raise `TypeError` → HTTP 500.
 
 ### Status-Change Webhook
 
