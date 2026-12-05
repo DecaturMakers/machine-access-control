@@ -56,6 +56,9 @@ These came from Jason between 2026-11-25 and 2026-12-05.
 | Mains | No mains voltage in the control box or on the M12 cable. The mains enclosure holds the 5 VDC supply and a 5 VDC relay module; the control box switches only that module's control circuit. |
 | Fobs | Generic 125 kHz EM4100-compatible cards and key fobs, already issued. |
 | Read distance | Not a major factor: the card or fob sits in a pocket against the front of the box. |
+| Card pocket | Vertical and loaded from the top, as on V1, so a card or fob cannot fall out. |
+| Fob format | Assume the V1 reader sends 34-bit Wiegand frames (the full card ID). |
+| Reader | All three reader options stay in this document; the choice is made later. |
 | Environment | Planer and jointer first, possibly a contractor table saw later; welders are a stretch goal. IP54 is enough; units are never used in rain. |
 | Button | 16 mm panel buttons only. |
 | Status LED | A 5 mm or 8 mm through-hole addressable LED on the board is fine. |
@@ -65,8 +68,17 @@ These came from Jason between 2026-11-25 and 2026-12-05.
 
 ## 3. Version 1 today
 
-V1's parts, wiring and connector pinout are in [hardware.rst](source/hardware.rst). The points that
-matter for V2:
+V1's parts, wiring and connector pinout are in [hardware.rst](source/hardware.rst), with more
+photos. The points that matter for V2:
+
+| V1 on the laser cutter, card inserted | Inside a V1 control box |
+|---|---|
+| ![V1 control box with a card in the pocket](../hardware/v1_mcu/photos/laser-card-inserted.jpg) | ![Inside a V1 control box](../hardware/v1_mcu/photos/inside.jpg) |
+
+* **Front panel:** LCD at top left, Oops button and status LED below it, and on the right a
+  laser-cut acrylic pocket (about 82 x 99 mm, in `hardware/v1_mcu/rfid_holder/`) that holds a card
+  or key fob upright over the reader. The user drops the card in from the top and leaves it there
+  while using the machine. V2 keeps this arrangement.
 
 * **Control box:** ESP32-DevKitC (WROOM-32D) on a breakout board, Wiegand RFID reader with a
   card-present (`CST`) output, 16x2 LCD with an I2C backpack, level converter, addressable LED,
@@ -116,8 +128,9 @@ These are the starting points for the separate enclosure work.
 
 | Item | Target | Notes |
 |---|---|---|
-| Board outline | about 150 x 90 mm, 1.6 mm, 2 layers | [assumed] until a real layout; set by the LCD (80 x 36 mm), the reader zone and the button |
-| Faceplate | about 170 x 114 mm, about 3 mm thick, non-metallic | [assumed]; the card pocket overhangs the board |
+| Board outline | about 170 x 100 mm, 1.6 mm, 2 layers | [assumed] until a real layout; set by the LCD (80 x 36 mm) beside the card pocket (about 82 x 99 mm), with the reader behind the pocket |
+| Faceplate | about 190 x 120 mm, about 3 mm thick, non-metallic | [assumed]; same arrangement as V1 |
+| Card pocket | V1's acrylic pocket, vertical, loaded from the top, on the outside of the faceplate | its six M4 fixings must not pass through the board: use threaded inserts in the faceplate, or line the fixings up with board holes |
 | Mounting | 6 x M3 holes; the board hangs on standoffs from the faceplate | the faceplate is the reference surface for everything the user sees |
 | Faceplate-to-board gap | about 10 mm | set by the LCD module's height [assumed] |
 | Behind the board | 22 mm clear | relay, terminal block plug and wiring |
@@ -191,7 +204,8 @@ All three are mock-ups with placeholder dimensions. The script that draws them i
 [`images/hardware_v2/mockups.py`](images/hardware_v2/mockups.py), so they can be revised as the
 design changes.
 
-**Faceplate, as the user sees it.** The card pocket sits on the outside, over the reader.
+**Faceplate, as the user sees it.** Same arrangement as V1: the card pocket is vertical, loaded
+from the top, and sits on the outside over the reader.
 
 ![Faceplate front view mock-up](images/hardware_v2/faceplate-front.svg)
 
@@ -228,19 +242,17 @@ is on the back, so machine assembly is single-sided.
 * **Deliver the full 32-bit card ID.** Fob numbers are stored as 10-digit decimals (the
   `Fob10Digit` field in [neon.rst](source/neon.rst), and the server pads to 10 digits). ESPHome's
   `wiegand` component returns the full ID only from a 34-bit Wiegand frame; from a 26-bit frame it
-  returns the low 24 bits, at most 8 digits [confirmed, `wiegand.cpp`]. So the code implies the V1
-  reader sends 34-bit frames, and **a 26-bit-only reader would stop existing fobs matching**. One
-  gap in that inference: a card whose number is below 16,777,216 reads the same either way, so
-  only a V1 debug log (which prints the bit count) proves it. Worth one check before a reader is
-  ordered.
+  returns the low 24 bits, at most 8 digits [confirmed, `wiegand.cpp`]. The V1
+  reader is taken to send 34-bit frames [assumed, per Jason], so **a 26-bit-only reader would stop
+  existing fobs matching**.
 * **Report whether a card is present**, because removing the card logs the user out.
 
 **Read distance is not a major factor** [confirmed by Jason]: the card sits in a pocket against the
 faceplate, 5 to 15 mm from the antenna. That removes most of the antenna-tuning risk from option C
 and most of the concern about metal housings.
 
-**The design carries all three options.** They share one reader zone on the board (see the board
-drawing), and only one is fitted on any given board:
+All three options are set out here; **the choice has not been made**. They can share one reader
+zone on the board (see the board drawing), so a single board design can serve whichever is chosen:
 
 | | A. V1 Wiegand reader on a cable | B. ID-12LA module in a socket | C. EM4095 chip with an antenna etched into the board |
 |---|---|---|---|
@@ -258,7 +270,7 @@ Other modules were checked and rejected: Seeed Grove 125 kHz and RF125e (26-bit 
 card-present signal), and the RDM6300 (cheap, but no card-present pin, and only sold as unbranded
 clones).
 
-**How the three coexist on the board:**
+**If more than one option is laid out on the same board:**
 
 * A and B use the same ESP32 pins, so a board is built for one or the other with no layout change.
 * C's coil surrounds B's socket. With C's tuning capacitors unfitted the coil is an open circuit
@@ -266,11 +278,11 @@ clones).
 * A needs its own module mounted behind the faceplate, beside or instead of the on-board reader
   zone. That is the one option that adds an internal cable.
 
-**Recommendation:** build the first boards with **B fitted**, because it needs only a small firmware
-change and no antenna work, and lay out **C on the same board, unfitted**, so it can be proven on a
-few boards without a separate test board. Keep **A's header** as the fallback while V1 readers are
-on hand. If C proves out, later boards drop the ID-12LA and save about $27 per unit (about $675 at
-25 units, about $1,350 at 50).
+**Recommendation, for discussion:** build the first boards with **B fitted**, because it needs
+only a small firmware change and no antenna work, and lay out **C on the same board, unfitted**, so
+it can be proven on a few boards without a separate test board. Keep **A's header** as the fallback
+while V1 readers are on hand. If C proves out, later boards drop the ID-12LA and save about $27 per
+unit (about $675 at 25 units, about $1,350 at 50).
 
 ### 7.2 ESP32: soldered module or plug-in dev board
 
@@ -374,8 +386,9 @@ quote, the assembly fees from JLCPCB's help pages.
 | Bare boards, 150 x 85 mm, lead-free HASL (order total) | $18.00 | $37.20 | $59.10 |
 | Shipping to the US, bare boards (UPS, duties paid) | $29.88 | $36.20 | not shown |
 
-The quote was taken at 150 x 85 mm before the mock-up grew to 150 x 90 mm; the difference is
-small. The 50-board row showed a different build time and finish charge, so treat it as less
+The quote was taken at 150 x 85 mm. The mock-up has since grown to about 170 x 100 mm (a third
+more area) to put the reader behind a vertical card pocket, so the bare-board price will be
+somewhat higher and needs a new quote; the cost tables in section 10 still use these figures. The 50-board row showed a different build time and finish charge, so treat it as less
 certain.
 
 Assembly fees for the soldered-module board, Economic service: setup $8.18, stencil $1.53, $3.07
@@ -674,8 +687,8 @@ These are notes on common practice, **not a certification or compliance claim**.
 
 **The three main choices:**
 
-1. **Reader:** which option is fitted on the first boards (A, B or C), and is carrying all three on
-   one board, as proposed in 7.1, the right approach?
+1. **Reader:** which option (A, B or C)? And should the board be laid out for more than one, as
+   suggested in 7.1?
 2. **ESP32:** soldered module or plug-in dev board (7.2)?
 3. **Pilot relay:** G5V-1 by default with a solid-state footprint beside it (7.3), or the other way
    round?
@@ -683,8 +696,10 @@ These are notes on common practice, **not a certification or compliance claim**.
 **Facts to establish:**
 
 4. How are M12 pins 3 and 4 wired to the relay module in existing mains enclosures: to the trigger
-   input or to the module's supply? Is the module set to high or low trigger?
-5. A V1 debug log line showing the Wiegand bit count, to settle 34-bit beyond inference (7.1).
+   input or to the module's supply? The repo documents the control-box end only. It affects only
+   the fine detail of 7.3 (a few mA or about 100 mA through the contact), not the overall design.
+5. Whether the relay modules in use have a flyback diode across the coil (only matters if the
+   solid-state relay is chosen).
 6. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
 7. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
    3.3 V?
@@ -692,9 +707,10 @@ These are notes on common practice, **not a certification or compliance claim**.
 **Housing and layout:**
 
 8. Printed housing, or a metal housing with a printed faceplate, or both?
-9. Card pocket: reuse V1's laser-cut acrylic pocket? Which way does the card go in?
+9. Card pocket: reuse V1's laser-cut acrylic pocket unchanged, and how should it fix to the
+   faceplate without its screws meeting the board?
 10. Mounting: keep V1's 100 mm VESA and AMPS hole patterns on the new housing?
-11. Is about 170 x 114 mm an acceptable faceplate size?
+11. Is about 190 x 120 mm an acceptable faceplate size? (How big is the V1 lid?)
 
 **Ordering:**
 
@@ -713,8 +729,7 @@ These are notes on common practice, **not a certification or compliance claim**.
 None of these has started, and each needs a decision from section 13 first.
 
 1. Discuss this document and settle the three main choices.
-2. Bench checks that need no new board: the V1 reader's bit count, an ID-12LA on a dev board, the
-   LCD on 3.3 V I2C.
+2. Bench checks that need no new board: an ID-12LA on a dev board, and the LCD on 3.3 V I2C.
 3. Schematic and board layout, in a new `hardware/v2_mcu/` directory beside `hardware/v1_mcu/`
    (proposed; not created).
 4. Hand the board outline and faceplate positions to the enclosure design work.

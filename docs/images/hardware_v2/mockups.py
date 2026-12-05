@@ -155,59 +155,82 @@ class Svg:
         path.write_text("\n".join(self.parts + ["</svg>"]) + "\n")
 
 
-BW, BH = 150.0, 90.0  # board, mm
-NOTCH_X, NOTCH_Y = 122.0, 32.0  # button notch: x >= NOTCH_X, y <= NOTCH_Y
-HOLES = [(4, 4), (92, 4), (146, 37), (4, 86), (76, 86), (146, 86)]
-BOARD = [(0, 0), (NOTCH_X, 0), (NOTCH_X, NOTCH_Y), (BW, NOTCH_Y), (BW, BH), (0, BH)]
+BW, BH = 170.0, 100.0  # board, mm
+# notch for the Oops button body: x <= NOTCH_X, y >= NOTCH_Y
+NOTCH_X, NOTCH_Y = 40.0, 52.0
+HOLES = [(3, 3), (90, 3), (167, 3), (3, 49), (90, 97), (167, 97)]
+BOARD = [(0, 0), (BW, 0), (BW, BH), (NOTCH_X, BH), (NOTCH_X, NOTCH_Y), (0, NOTCH_Y)]
+# card pocket (V1 laser-cut acrylic pocket: 82.3 x 98.8 mm), board coordinates
+PKT_X, PKT_Y, PKT_W, PKT_H = 86.0, 0.6, 82.3, 98.8
+CARD_X, CARD_Y, CARD_W, CARD_H = 100.0, 1.0, 54.0, 85.6
+RDR_X, RDR_Y, RDR_W, RDR_H = 96.0, 14.0, 62.0, 60.0  # reader zone
 NOTE = "Mock-up for discussion. Not to scale for manufacture; all dimensions are placeholders."
 
 
 def faceplate(out: Path) -> None:
-    fw, fh = 170.0, 114.0
+    fw, fh = 190.0, 120.0
     g = Svg(fw + 20, fh + 34, 5, "V2 control box: faceplate, front view (mock-up)")
     g.text(
         g.w / g.s / 2, 6, "Faceplate, front view (what the user sees)", 15, bold=True
     )
     g.origin(10, 12)
     g.rect(0, 0, fw, fh, fill="#eef0f2", r=5, sw=2)
-    bx, by = 10.0, 8.0
+    bx, by = 10.0, 10.0
     g.origin(10 + bx, 12 + by)
     g.poly(BOARD, stroke="#2e6b3e", sw=1.5, dash="8 5")
-    g.text(
-        BW - 2,
-        BH - 2,
-        "board outline behind faceplate (150 x 90)",
-        10,
-        "end",
-        "#2e6b3e",
-    )
+    g.text(44, 93.5, "board outline behind", 10, "start", "#2e6b3e")
+    g.text(44, 97.5, "the faceplate (170 x 100)", 10, "start", "#2e6b3e")
     # LCD window
-    g.rect(15.75, 16, 64.5, 16, fill="#bfe3a8", sw=1.5)
-    g.label(48, 24, ["16x2 LCD window", "64.5 x 16"], 11)
-    # status LED
-    g.circle(104, 16, 4, fill="#ffd54a")
-    g.label(104, 6.5, ["status LED", "5 or 8 mm"], 10)
-    # reset hole
-    g.circle(104, 34, 1.0, fill="#222")
-    g.circle(104, 34, 2.5, dash="3 2", sw=1)
-    g.text(104, 41, "RESET", 10, bold=True)
-    g.label(104, 46.5, ["2 mm hole, plugged"], 9)
+    g.rect(13.75, 16, 64.5, 16, fill="#bfe3a8", sw=1.5)
+    g.label(46, 24, ["16x2 LCD window", "64.5 x 16"], 11)
     # oops button
-    g.circle(136, 16, 12, fill="#ffffff", sw=1.2, dash="4 3")
-    g.circle(136, 16, 8, fill="#d9534f")
-    g.text(136, 17.3, "OOPS", 10, fill="#fff", bold=True)
-    g.label(136, 38.5, ["16 mm button", "with flip cover"], 10)
-    # card pocket
-    g.rect(-3, 38, 92, 58, fill="#cfe4f7", op=0.45, stroke="#1f5f99", sw=1.8, r=2)
-    g.rect(0, 40, 85.6, 54, stroke="#1f5f99", sw=1, dash="6 4", r=3)
-    g.rect(14, 51, 58, 32, fill="url(#hatch)", stroke="#d98200", sw=1, op=0.6)
-    g.label(
-        43,
-        62,
-        ["card / fob pocket on the outside", "(CR80 card 85.6 x 54 shown dashed)"],
-        11,
+    g.circle(22, 70, 12, fill="#ffffff", sw=1.2, dash="4 3")
+    g.circle(22, 70, 8, fill="#d9534f")
+    g.text(22, 71.3, "OOPS", 10, fill="#fff", bold=True)
+    g.label(22, 89, ["16 mm button", "with flip cover"], 10)
+    # status LED
+    g.circle(70, 62, 4, fill="#ffd54a")
+    g.label(70, 52.5, ["status LED", "5 or 8 mm"], 10)
+    # reset hole
+    g.circle(70, 84, 1.0, fill="#222")
+    g.circle(70, 84, 2.5, dash="3 2", sw=1)
+    g.text(70, 79.5, "RESET", 10, bold=True)
+    g.label(70, 90, ["2 mm hole,", "plugged"], 9)
+    # card pocket, vertical, loaded from the top
+    g.rect(
+        PKT_X,
+        PKT_Y,
+        PKT_W,
+        PKT_H,
+        fill="#cfe4f7",
+        op=0.45,
+        stroke="#1f5f99",
+        sw=1.8,
+        r=2,
     )
-    g.label(43, 75, ["reader antenna behind this area"], 10, fill="#8a5300")
+    g.rect(
+        CARD_X, CARD_Y - 6, CARD_W, CARD_H + 6, stroke="#1f5f99", sw=1, dash="6 4", r=3
+    )
+    g.rect(
+        RDR_X + 6,
+        RDR_Y + 6,
+        RDR_W - 12,
+        RDR_H - 12,
+        fill="url(#hatch)",
+        stroke="#d98200",
+        sw=1,
+        op=0.6,
+    )
+    g.label(127, 44, ["reader antenna", "behind this area"], 10, fill="#8a5300")
+    g.label(
+        127, 81, ["card / fob pocket", "on the outside,", "loaded from the top"], 11
+    )
+    g.label(
+        127, 7, ["card goes in from the top", "(CR80 card, dashed)"], 10, fill="#1f5f99"
+    )
+    for y in (8.0, 50.0, 92.0):
+        for x in (PKT_X + 6.5, PKT_X + PKT_W - 6.5):
+            g.circle(x, y, 1.6, fill="#bbb", sw=1)
     # faceplate screws
     g.origin(10, 12)
     for x, y in [(5, 5), (fw - 5, 5), (5, fh - 5), (fw - 5, fh - 5)]:
@@ -215,8 +238,8 @@ def faceplate(out: Path) -> None:
     g.text(
         fw / 2,
         fh + 5,
-        "faceplate about 170 x 114 mm; gasket to the housing; "
-        "M12 socket is in the housing's bottom wall, not on the faceplate",
+        "faceplate about 190 x 120 mm, same arrangement as V1; gasket to the "
+        "housing; M12 socket is in a housing wall, not on the faceplate",
         11,
     )
     g.text(fw / 2, fh + 11, NOTE, 10, fill="#666")
@@ -236,35 +259,44 @@ def board(out: Path) -> None:
             g.circle(x, y, 1.6, fill="#fff", stroke="#2e6b3e")
         g.text(BW / 2, -4, title, 14, bold=True)
         g.label(
-            136, 16, ["notch: Oops", "button body", "passes through"], 10, fill="#555"
+            20, 76, ["notch: Oops", "button body", "passes through"], 10, fill="#555"
         )
 
     # ---- front face
     outline(10, False, "Front face (towards the faceplate): through-hole parts only")
-    g.rect(8, 6, 80, 36, fill="#9fc79a")
-    g.rect(15.75, 16, 64.5, 16, fill="#bfe3a8", sw=1)
-    g.label(48, 24, ["bare 16x2 LCD module", "80 x 36, on standoffs"], 11)
-    g.rect(10, 7.2, 40.6, 2.6, fill="#333")
-    g.text(70, 10.5, "16-pin header", 9)
-    g.circle(104, 16, 4, fill="#ffd54a")
-    g.label(104, 8, ["addressable", "LED"], 10)
-    g.rect(101, 31, 6, 6, fill="#888")
-    g.label(104, 42, ["reset switch", "6 x 6, 7 mm tall"], 10)
-    g.rect(8, 48, 70, 38, fill="url(#hatch)", stroke="#d98200", sw=1.2, op=0.5)
-    g.rect(14, 51, 58, 32, stroke="#8a5300", sw=1.5, dash="7 4", r=3)
-    g.rect(29.75, 54.5, 26.5, 25, fill="#f5f5f5", sw=1.5)
-    g.label(43, 67, ["ID-12LA", "socket (B)"], 10)
-    g.text(
-        43,
-        85,
-        "reader zone: no copper pour; PCB antenna coil for option C (dashed)",
+    g.rect(6, 6, 80, 36, fill="#9fc79a")
+    g.rect(13.75, 16, 64.5, 16, fill="#bfe3a8", sw=1)
+    g.label(46, 24, ["bare 16x2 LCD module", "80 x 36, on standoffs"], 11)
+    g.rect(8, 7.2, 40.6, 2.6, fill="#333")
+    g.text(68, 10.5, "16-pin header", 9)
+    g.circle(70, 62, 4, fill="#ffd54a")
+    g.label(70, 52.5, ["addressable", "LED"], 10)
+    g.rect(67, 81, 6, 6, fill="#888")
+    g.label(70, 92, ["reset switch", "6 x 6, 7 mm tall"], 10)
+    g.rect(
+        RDR_X, RDR_Y, RDR_W, RDR_H, fill="url(#hatch)", stroke="#d98200", sw=1.2, op=0.5
+    )
+    g.rect(
+        RDR_X + 5,
+        RDR_Y + 5,
+        RDR_W - 10,
+        RDR_H - 10,
+        stroke="#8a5300",
+        sw=1.5,
+        dash="7 4",
+        r=3,
+    )
+    g.rect(113.75, 31.5, 26.5, 25, fill="#f5f5f5", sw=1.5)
+    g.label(127, 44, ["ID-12LA", "socket (B)"], 10)
+    g.label(
+        127,
+        81,
+        ["reader zone: no copper pour;", "PCB antenna coil for option C", "(dashed)"],
         9,
         fill="#8a5300",
     )
-    g.rect(120, 46, 27.5, 18, stroke="#777", dash="4 3", sw=1)
-    g.label(133.5, 55, ["ESP32 module", "(on back)"], 9, fill="#666")
-    g.rect(84, 80, 32, 8, stroke="#777", dash="4 3", sw=1)
-    g.text(100, 77.5, "terminal (on back)", 9, fill="#666")
+    g.rect(46, 74.5, 18, 25.5, stroke="#777", dash="4 3", sw=1)
+    g.label(55, 68, ["ESP32", "(on back)"], 9, fill="#666")
 
     # ---- back face (mirrored)
     outline(
@@ -272,47 +304,57 @@ def board(out: Path) -> None:
         True,
         "Back face (mirrored view): all SMT parts, connectors, relay",
     )
-    g.rect(8, 48, 70, 38, fill="url(#hatch)", stroke="#d98200", sw=1.2, op=0.35)
+    g.rect(
+        RDR_X,
+        RDR_Y,
+        RDR_W,
+        RDR_H,
+        fill="url(#hatch)",
+        stroke="#d98200",
+        sw=1.2,
+        op=0.35,
+    )
     g.label(
-        43,
-        60,
+        127,
+        44,
         ["reader zone keep-out", "(no parts, no copper pour)"],
         10,
         fill="#8a5300",
     )
-    g.rect(120, 46, 27.5, 18, fill="#c9c9c9")
-    g.rect(141.5, 46, 6, 18, fill="#f0c36d", sw=1)
-    g.label(130.5, 55, ["ESP32-WROOM", "-32E / -32UE"], 10)
-    g.text(144.5, 67.5, "antenna at edge", 9)
-    g.rect(141, 70, 9, 9, fill="#bbb")
-    g.text(136.5, 75.5, "USB-C", 10, "start")
-    g.rect(128, 80, 5, 5, fill="#888")
-    g.text(124, 83.6, "BOOT", 9, "start")
-    g.rect(92, 52, 24, 14, fill="#e6e6e6", sw=1)
-    g.label(104, 59, ["regulators, USB-UART,", "protection (SMT)"], 9)
-    g.rect(96, 69, 12.5, 7.5, fill="#f7e2a0")
-    g.text(102.25, 73.8, "K1 relay", 9)
-    g.rect(84, 80, 32, 8, fill="#7fb37f")
-    g.text(100, 85.2, "J5: 8-pos terminal (M12 leads)", 9)
-    g.rect(108, 38, 12, 6, fill="#fff")
-    g.text(114, 36.5, "J2 button", 9)
-    g.rect(92, 44, 10, 6, fill="#fff")
-    g.text(97, 42.6, "J3 ext. LED", 9)
-    g.rect(80, 50, 10, 6, fill="#fff")
-    g.text(85, 59.5, "J4 Wiegand (A)", 9)
-    g.rect(80, 64, 10, 12, fill="#e6e6e6", sw=1, dash="4 3")
-    g.label(85, 70, ["EM4095", "(C)"], 9)
-    g.rect(30, 20, 12, 8, fill="#e6e6e6", sw=1)
-    g.text(36, 33, "PCF8574 (LCD I2C)", 9)
-    g.rect(52, 6, 16, 4, fill="#333")
-    g.text(60, 14.5, "debug header", 9)
+    g.rect(46, 74.5, 18, 25.5, fill="#c9c9c9")
+    g.rect(46, 94, 18, 6, fill="#f0c36d", sw=1)
+    g.label(55, 83, ["ESP32-", "WROOM", "-32E/UE"], 9)
+    g.text(55, 72.5, "antenna at edge", 9)
+    g.rect(68, 91, 9, 9, fill="#bbb")
+    g.text(72.5, 89, "USB-C", 9)
+    g.rect(80, 92, 5, 5, fill="#888")
+    g.text(82.5, 90, "BOOT", 9)
+    g.rect(30, 14, 30, 16, fill="#e6e6e6", sw=1)
+    g.label(45, 22, ["regulators, USB-UART,", "protection (SMT)"], 9)
+    g.rect(64, 20, 12, 8, fill="#e6e6e6", sw=1)
+    g.text(70, 32, "PCF8574 (LCD)", 9)
+    g.rect(13, 30, 12.5, 7.5, fill="#f7e2a0")
+    g.text(19.25, 34.8, "K1 relay", 9)
+    g.rect(1, 12, 8, 32, fill="#7fb37f")
+    g.text(11, 47, "J5: 8-pos terminal", 9, "end")
+    g.text(11, 50.3, "(M12 leads)", 9, "end")
+    g.rect(42, 46, 12, 6, fill="#fff")
+    g.text(48, 44.5, "J2 button", 9)
+    g.rect(60, 46, 10, 6, fill="#fff")
+    g.text(65, 44.5, "J3 ext. LED", 9)
+    g.rect(74, 62, 10, 6, fill="#fff")
+    g.text(79, 60.5, "J4 Wiegand (A)", 9)
+    g.rect(84, 34, 10, 12, fill="#e6e6e6", sw=1, dash="4 3")
+    g.label(89, 40, ["EM4095", "(C)"], 9)
+    g.rect(56, 6, 16, 4, fill="#333")
+    g.text(64, 13.5, "debug header", 9)
 
     g.origin(0, 14)
     w = BW * 2 + gap + 20
     g.text(
         w / 2,
         BH + 9,
-        "Board about 150 x 90 mm, 6 x M3 holes. A, B, C = RFID reader options; "
+        "Board about 170 x 100 mm, 6 x M3 holes. A, B, C = RFID reader options; "
         "only one is fitted, all three share the reader zone.",
         11,
     )
@@ -329,7 +371,7 @@ def board(out: Path) -> None:
 
 def section(out: Path) -> None:
     # x = depth (front of unit on the left), y = height
-    g = Svg(150, 148, 6, "V2 control box: side section (mock-up)")
+    g = Svg(150, 168, 6, "V2 control box: side section (mock-up)")
     g.text(
         75,
         6,
@@ -337,117 +379,141 @@ def section(out: Path) -> None:
         15,
         bold=True,
     )
-    x0, y0 = 46.0, 14.0
+    x0, y0 = 46.0, 20.0
     g.origin(x0, y0)
     fp, gapf, pcb, back, cover = 3.0, 10.0, 1.6, 22.0, 3.0
-    hh = 104.0  # housing inner height
+    hh = 114.0  # housing inner height
     xb = fp + gapf  # board front face
     xr = xb + pcb + back  # inner back wall
+    by0 = 7.0
     # housing shell
     g.rect(0, -3, xr + cover, 3, fill="url(#solid)", sw=1.2)
     g.rect(0, hh, xr + cover, 3, fill="url(#solid)", sw=1.2)
     g.rect(xr, 0, cover, hh, fill="url(#solid)", sw=1.2)
-    # faceplate with openings
-    for a, b in [(0, 12), (28, 39.2), (40.8, hh)]:
+    # faceplate with LCD window and reset hole
+    ry = by0 + 84.0
+    for a, b in [(0, by0 + 16), (by0 + 32, ry - 0.8), (ry + 0.8, hh)]:
         g.rect(0, a, fp, b - a, fill="#bcd3ea", sw=1.2)
-    g.rect(0, 12, fp, 16, fill="#e9f6e2", sw=0.8)  # LCD window
+    g.rect(0, by0 + 16, fp, 16, fill="#e9f6e2", sw=0.8)  # LCD window
     # board
-    by0 = 7.0
-    g.rect(xb, by0, pcb, 90, fill="#2e8b57", sw=1)
-    # LCD: bezel on front
+    g.rect(xb, by0, pcb, BH, fill="#2e8b57", sw=1)
+    # LCD on front
     g.rect(xb - 8.4, by0 + 6, 8.4, 36, fill="#9fc79a", sw=1)
-    g.rect(fp, by0 + 6, gapf - 8.4 - 0.0, 36, fill="#cfe8c6", sw=0.8)
-    # reset switch + guide tube + plug
-    ry = 40.0
+    g.rect(fp, by0 + 6, gapf - 8.4, 36, fill="#cfe8c6", sw=0.8)
+    # reader module on front
+    g.rect(xb - 7, by0 + 31.5, 7, 25, fill="#f5f5f5", sw=1)
+    # card pocket on the outside, card loaded from the top
+    g.rect(-6, by0 + PKT_Y, 6, PKT_H, fill="#cfe4f7", op=0.6, stroke="#1f5f99", sw=1.2)
+    g.rect(
+        -3.4,
+        by0 + CARD_Y - 6,
+        0.8,
+        CARD_H + 6,
+        fill="#1f5f99",
+        stroke="#1f5f99",
+        sw=0.5,
+    )
+    # reset switch + guide tube + plug (beside the pocket, not under it)
     g.rect(xb - 7, ry - 3, 4, 6, fill="#888", sw=1)
-    g.rect(xb - 3.5 - 3.5, ry - 1, 3.5, 2, fill="#555", sw=0.6)  # actuator
+    g.rect(xb - 7, ry - 1, 3.5, 2, fill="#555", sw=0.6)
     g.rect(xb - 3.6, ry - 3, 3.6, 6, fill="#aaa", sw=1)
     g.rect(fp, ry - 2.2, 2.6, 1.4, fill="#bcd3ea", sw=0.8)
     g.rect(fp, ry + 0.8, 2.6, 1.4, fill="#bcd3ea", sw=0.8)
-    g.rect(-1.2, ry - 1.5, 2.2, 3, fill="#222", sw=0.6, r=0.5)  # plug
-    # reader module on front, lower
-    g.rect(xb - 7, by0 + 54, 7, 26, fill="#f5f5f5", sw=1)
-    # card pocket on the outside
-    g.rect(-6, by0 + 40, 6, 56, fill="#cfe4f7", op=0.6, stroke="#1f5f99", sw=1.2)
-    g.rect(-3.4, by0 + 42, 0.8, 52, fill="#1f5f99", stroke="#1f5f99", sw=0.5)
+    g.rect(-1.2, ry - 1.5, 2.2, 3, fill="#222", sw=0.6, r=0.5)
     # back parts
-    g.rect(xb + pcb, by0 + 50, 3.2, 18, fill="#c9c9c9", sw=1)  # esp32
-    g.rect(xb + pcb, by0 + 70, 10, 7.5, fill="#f7e2a0", sw=1)  # relay
-    g.rect(xb + pcb, by0 + 80, 16, 8, fill="#7fb37f", sw=1)  # terminal
+    g.rect(xb + pcb, by0 + 74.5, 3.2, 25.5, fill="#c9c9c9", sw=1)  # esp32
+    g.rect(xb + pcb, by0 + 30, 10, 7.5, fill="#f7e2a0", sw=1)  # relay
+    g.rect(xb + pcb, by0 + 12, 16, 16, fill="#7fb37f", sw=1)  # terminal
     # oops button (beyond the section plane): body through the notch
-    g.rect(-9, 2.5, 9, 13, stroke="#b33", sw=1, dash="4 3", r=1)
-    g.rect(0, 5, 28, 8, stroke="#b33", sw=1, dash="4 3")
-    # M12 in bottom wall with leads
+    by_btn = by0 + 70
+    g.rect(-9, by_btn - 6.5, 9, 13, stroke="#b33", sw=1, dash="4 3", r=1)
+    g.rect(0, by_btn - 4, 28, 8, stroke="#b33", sw=1, dash="4 3")
+    # M12 in a wall with leads
     mx = xb + pcb + 12
     g.rect(mx - 6, hh - 12, 12, 12, fill="#b9b9b9", sw=1)
-    g.rect(mx - 8, hh + 3, 16, 12, fill="#8f8f8f", sw=1)
-    g.line(mx, hh - 12, xb + pcb + 14, by0 + 88, stroke="#b36b00", sw=2)
+    g.rect(mx - 8, hh + 3, 16, 10, fill="#8f8f8f", sw=1)
+    g.line(mx + 4, hh - 12, xb + pcb + 14, by0 + 28, stroke="#b36b00", sw=2)
 
-    # labels left
     def left(y: float, lines: list[str], tx: float, ty: float) -> None:
-        g.label(-12, y, lines, 11, "end")
-        g.leader(-11, y, tx, ty)
+        g.label(-14, y, lines, 11, "end")
+        g.leader(-13, y, tx, ty)
 
+    left(-6, ["card or fob drops in", "from the top"], -3, by0 - 5)
+    left(24, ["LCD window in faceplate"], 1.5, by0 + 24)
     left(
-        1,
+        46,
         [
-            "Oops button (dashed, beyond",
-            "this section): 16 mm, body",
-            "about 30 mm deep",
+            "card / fob pocket on the",
+            "outside; card held flat",
+            "against the faceplate",
+        ],
+        -6,
+        by0 + 44,
+    )
+    left(
+        74,
+        [
+            "Oops button (dashed):",
+            "16 mm, body about",
+            "30 mm deep, through",
+            "the board notch",
         ],
         -9,
-        6,
+        by_btn,
     )
-    left(20, ["LCD window in faceplate"], 1.5, 20)
     left(
-        40,
+        98,
         [
             "RESET: 2 mm hole with plug,",
             "printed guide tube,",
             "switch top about 5 mm in",
         ],
         -1.2,
-        40,
+        ry,
     )
-    left(66, ["card / fob pocket", "on the outside"], -6, by0 + 60)
-    left(86, ["card held flat against", "the faceplate"], -3, by0 + 80)
 
-    # labels right
     def right(y: float, lines: list[str], tx: float, ty: float) -> None:
         g.label(xr + cover + 6, y, lines, 11, "start")
         g.leader(xr + cover + 5, y, tx, ty)
 
-    right(8, ["faceplate, about 3 mm", "(non-metallic)"], fp - 1, 6)
+    right(2, ["faceplate, about 3 mm", "(non-metallic)"], fp - 1, 3)
     right(
-        26,
+        18,
         ["LCD module sets the", "faceplate-to-board gap:", "about 10 mm"],
         xb - 4,
-        by0 + 20,
+        by0 + 12,
     )
-    right(50, ["PCB 1.6 mm, on standoffs", "from the faceplate"], xb + 0.8, by0 + 46)
+    right(36, ["terminal and relay", "on the back"], xb + pcb + 8, by0 + 24)
     right(
-        68,
-        ["RFID reader (module or PCB", "antenna), under the pocket"],
+        52,
+        ["RFID reader (module or PCB", "antenna), behind the card"],
         xb - 3.5,
-        by0 + 66,
+        by0 + 46,
+    )
+    right(68, ["PCB 1.6 mm, on standoffs", "from the faceplate"], xb + 0.8, by0 + 64)
+    right(
+        86,
+        ["ESP32 on the back;", "22 mm clear behind", "the board"],
+        xb + pcb + 1.6,
+        by0 + 86,
     )
     right(
-        82,
-        ["back side: ESP32, relay,", "terminal; 22 mm clear"],
-        xb + pcb + 8,
-        by0 + 74,
-    )
-    right(
-        100, ["M12 socket in the bottom", "wall, leads to the terminal"], mx + 6, hh - 6
+        106, ["M12 socket in a housing", "wall, leads to the terminal"], mx + 6, hh - 6
     )
 
-    # depth dimension
-    g.line(0, hh + 20, xr + cover, hh + 20, stroke="#555", sw=0.8)
+    g.line(0, hh + 18, xr + cover, hh + 18, stroke="#555", sw=0.8)
     for x in (0, xr + cover):
-        g.line(x, hh + 18, x, hh + 22, stroke="#555", sw=0.8)
-    g.text((xr + cover) / 2, hh + 19, "about 40 mm deep", 10, fill="#555")
+        g.line(x, hh + 16, x, hh + 20, stroke="#555", sw=0.8)
+    g.text((xr + cover) / 2, hh + 17, "about 40 mm deep", 10, fill="#555")
     g.origin(0, 0)
-    g.text(75, 145, NOTE, 10, fill="#666")
+    g.text(
+        75,
+        160,
+        "Parts at different positions across the box are shown together in one view.",
+        10,
+        fill="#666",
+    )
+    g.text(75, 164.5, NOTE, 10, fill="#666")
     g.save(out)
 
 
