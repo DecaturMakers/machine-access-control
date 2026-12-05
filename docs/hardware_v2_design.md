@@ -28,7 +28,8 @@ Four choices are still open and are the main things to discuss:
 | Output relay | small mechanical signal relay, or a solid-state relay | 7.3 |
 | WiFi antenna | where the ESP32 sits on the board, or an external antenna | 7.5 |
 
-Estimated cost per control box at 25 units is **about $62 to $89**, depending mostly on the reader,
+Estimated cost per control box at 25 units is **about $62 to $89** (before a new quote for the
+larger board, which will add a little), depending mostly on the reader,
 against $67.08 for V1 (section 10).
 
 ### How to read this document
@@ -133,14 +134,14 @@ These are the starting points for the separate enclosure work.
 |---|---|---|
 | Board outline | about 170 x 100 mm, 1.6 mm, 2 layers | [assumed] until a real layout; set by the LCD (80 x 36 mm) beside the card pocket (about 82 x 99 mm), with the reader behind the pocket |
 | Faceplate | about 190 x 120 mm, about 3 mm thick, non-metallic | [assumed]; same arrangement as V1 |
-| Card pocket | V1's acrylic pocket, vertical, loaded from the top, on the outside of the faceplate | its six M4 fixings must not pass through the board: use threaded inserts in the faceplate, or line the fixings up with board holes |
-| Mounting | 6 x M3 holes; the board hangs on standoffs from the faceplate | the faceplate is the reference surface for everything the user sees |
-| Faceplate-to-board gap | about 10 mm | set by the LCD module's height [assumed] |
+| Card pocket | V1's acrylic pocket, vertical, loaded from the top, on the outside of the faceplate | it fixes with six M4 screws. In the mock-up the four corner fixings line up with board mounting holes; the two middle ones need clear space on the board behind them |
+| Mounting | six holes; the board hangs on standoffs from the faceplate | the faceplate is the reference surface for everything the user sees |
+| Faceplate-to-board gap | about 14 mm | [assumed] set by the LCD: V1's LCD measures 8.6 mm from bezel face to the back of its board [confirmed, `hardware/v1_mcu/lcd.scad`], plus its header and room for the solder joints of parts on the other side. Published 16x2 modules are 12.5 to 14.5 mm thick overall. Measure the LCD chosen |
 | Behind the board | 22 mm clear | relay, terminal block plug and wiring |
-| Housing depth | about 40 mm inside, plus room for the M12 socket body | [assumed] |
+| Housing depth | about 38 mm inside, about 44 mm overall | [assumed]: 14 mm gap, 1.6 mm board, 22 mm behind it, 3 mm faceplate and back |
 | Button | 16 mm panel button in the faceplate; its body (about 30 mm deep [assumed]) passes through a notch in the board | the board cannot carry a panel button directly |
-| Reader zone | no copper pour and no parts in or behind it; at least 20 mm from the LCD's metal bezel and the ESP32 [assumed] | 125 kHz antennas detune near metal |
-| ESP32 antenna | at a board edge, 15 mm clear of metal | not needed with the external-antenna module |
+| Reader zone | no copper pour and no parts in or behind it; about 10 mm from the LCD's metal bezel as drawn; more is better [assumed; check read reliability on a prototype] | 125 kHz antennas detune near metal |
+| ESP32 antenna | at a board edge, 15 mm clear of metal: the button body, the USB-C socket and the M12 socket all have to stay that far away, so the M12 socket goes in a side wall away from the ESP32 | not needed with the external-antenna module |
 
 ### 5.3 Environment
 
@@ -148,14 +149,15 @@ These are the starting points for the separate enclosure work.
   a lanyard for the M12 socket on movable units, and the reset hole plugged.
 * **Temperature:** 0 to +40 °C, up to +50 °C for occasional dry outdoor use in sun [assumed]. The
   LCD is the limiting part; one candidate is listed as -20 to +70 °C [confirmed from the LCSC
-  listing for HS1602A-B, not from a datasheet]. Everything else is rated -40 to +85 °C.
+  listing for HS1602A-B, not from a datasheet]. Most other parts are rated -40 to +85 °C; the relay and status LED are narrower, about -25 to
+  +70 °C [assumed; not re-checked], which still covers this range.
 * **Vibration** (planer, jointer, table saw): latching connectors, the terminal block plug screwed
   down, the LCD on standoffs as well as its header, and any plug-in module held by a clip or the
   faceplate, not only by its socket.
 * **Metal housing:** the faceplate over the LCD and reader must stay non-metallic, the reader
   should be at least 25 mm from the metal edge [assumed], and WiFi needs the external antenna.
 * **Mounted against a metal machine** (the normal case): where the ESP32's WiFi antenna sits
-  matters, and the placement in the first mock-up is a known weak point. See 7.5.
+  matters. See 7.5.
 
 ## 6. Proposed architecture
 
@@ -229,8 +231,9 @@ connectors.
 
 * **Switch:** a 6 x 6 mm through-hole tactile switch, 7.0 mm tall, on the front of the board (C&K
   PTS645SM702LFS; the height is confirmed from the C&K datasheet).
-* **Recess:** with a 10 mm faceplate-to-board gap and a 3 mm faceplate, the switch top is about
-  5 to 6 mm in from the outside [assumed until the faceplate is designed].
+* **Recess:** with a 14 mm faceplate-to-board gap and a 3 mm faceplate, the switch top is about
+  10 mm in from the outside [assumed until the faceplate is designed]. Taller versions of the same
+  switch exist if that is too deep [assumed].
 * **Hole:** 2 mm, so a paperclip fits and a fingertip, glove or pen does not. A printed guide tube
   runs from the hole to just above the switch so the paperclip cannot touch the board.
 * **Plug:** a counterbore for a push-in silicone plug, or tape. The plug is part of the IP54 build.
@@ -255,7 +258,7 @@ connectors.
 * **Report whether a card is present**, because removing the card logs the user out.
 
 **Read distance is not a major factor** [confirmed by Jason]: the card sits in a pocket against the
-faceplate, 5 to 15 mm from the antenna. That removes most of the antenna-tuning risk from option C
+faceplate, about 10 to 20 mm from the antenna [assumed from the mock-up dimensions]. That removes most of the antenna-tuning risk from option C
 and most of the concern about metal housings.
 
 All three options are set out here; **the choice has not been made**. They can share one reader
@@ -282,8 +285,10 @@ clones).
 * A and B use the same ESP32 pins, so a board is built for one or the other with no layout change.
 * C's coil surrounds B's socket. With C's tuning capacitors unfitted the coil is an open circuit
   and does not affect B [assumed; check on the prototype].
-* A needs its own module mounted behind the faceplate, beside or instead of the on-board reader
-  zone. That is the one option that adds an internal cable.
+* A needs its own module mounted behind the faceplate in place of the on-board reader, behind the
+  pocket. That is the one option that adds an internal cable.
+* B on a socket is about 11 to 12 mm tall (module about 7 mm, socket 4 to 5 mm) [assumed], which
+  fits the 14 mm gap but would not fit a 10 mm one.
 
 **Recommendation, for discussion:** build the first boards with **B fitted**, because it needs
 only a small firmware change and no antenna work, and lay out **C on the same board, unfitted**, so
@@ -312,7 +317,7 @@ Espressif].
 | Vibration | nothing to work loose | sockets can work loose on a planer or jointer; needs a retaining clip or strap |
 | Reset and power quality | our own supervisor and regulator | the dev board's own; genuine boards are fine, clones vary |
 | Antenna choice | either module on one footprint [assumed; verify the land pattern] | buy the matching dev board |
-| Antenna position (7.5) | can go on the front of the board, facing out | too tall for the front; sits on the back facing the machine, or needs the external-antenna version |
+| Antenna position (7.5) | can go on either face of the board | probably too tall for the front (about 14 mm gap) [assumed]; sits on the back, or needs the external-antenna version |
 | Supply risk | module is in deep stock (7,000+ of the 32UE at LCSC) | genuine dev boards are stocked (1,660 at DigiKey); clone pinouts and widths differ, so the board must be designed for one |
 | What it gives up | you cannot swap only the ESP32 | costs about $5.50 more per unit and adds a part that can come loose |
 
@@ -327,7 +332,7 @@ worth about $5.50 per unit.
 ### 7.3 Output ("pilot") relay
 
 The relay on M12 pins 3 and 4 only switches control circuits: 5 V to a relay module's
-opto-isolated trigger input (a few mA; see section 3), a solid-state relay's input (about 7.5 mA), or a VFD's logic input (section 3). It
+opto-isolated trigger input (a few mA; see section 3), a solid-state relay's input (about 7.5 mA), or a VFD's logic input (section 2). It
 never switches a motor, and it cannot switch the 240 VAC contactor coil directly; the M12 connector
 is rated 30 V.
 
@@ -374,7 +379,10 @@ quote, the assembly fees from JLCPCB's help pages.
 * **What is left for us, per board:** the through-hole parts on the other side, then the LCD,
   reader and cables. With the surface-mount parts on the front (7.5, option 2) that is the relay,
   terminal block and cable headers on the back, plus soldering the LCD to its header: about 45
-  solder joints, roughly 10 to 15 minutes [assumed], against several hours of wiring for V1. With
+  solder joints, roughly 10 to 15 minutes [assumed], against several hours of wiring for V1. Any
+  front-face through-hole part that JLCPCB does not have in stock is ours to solder too; on
+  2026-12-05 that was the reset switch and the status LED, and the reader socket and LCD header
+  have not been matched to stocked parts, so the worst case is about 80 joints. With
   the surface-mount parts on the back (7.5, option 1) it is the front-face parts instead, and about
   the same amount of work.
 * **To have both sides soldered:** JLCPCB's "Standard" service allows both sides, at
@@ -411,34 +419,44 @@ and about $1.35 per board.
 
 The control box is normally mounted flat against a metal machine. In V1 the ESP32 dev board sits in
 the base with its antenna facing out towards the lid, and nothing but plastic in front of it
-[confirmed by Jason]. Putting the ESP32 module on the back of the V2 board would be worse: the
-antenna would face the machine, about 25 mm from it, and sit between the machine behind and the
-board in front. How much WiFi range that costs cannot be known without a test, but it is a step
-down from V1 and should not be the default.
+[confirmed by Jason]. With the module on the back of a lid-mounted V2 board, the antenna would
+instead face the machine and sit between the machine and the board.
+
+What is and is not known:
+
+* None of this has been tested. How much WiFi range any placement costs is unknown.
+* A module's antenna has no copper under it, so it radiates from both faces; which way it "faces"
+  matters less than how far it is from the machine's metal and what other metal is close to it
+  [assumed: general antenna behaviour].
+* Distance to the machine: about 24 mm with the module on the back, about 28 mm on the front
+  [assumed, from the mock-up]. Both are near a quarter of the WiFi wavelength (31 mm), so the
+  difference in distance is small. V1's distance has not been measured.
+* What is nearby differs more. On the front there is only the plastic faceplate ahead of the
+  antenna, as in V1. On the back the relay, terminal block and wiring are beside it.
 
 | | 1. Module on the back | 2. Module on the front of the board (as drawn in 6.3) | 3. External antenna |
 |---|---|---|---|
-| Antenna position | Faces the machine, about 25 mm from it, with the board in front | Faces out through the plastic faceplate, about 38 mm from the machine, with nothing but the faceplate in front | Outside the housing, on its side or top |
-| Expected WiFi | Worst of the three [assumed; untested] | Similar to V1 or better [assumed; untested] | Best, and does not depend on how the box is mounted |
-| Fits | yes | yes: the module is 3 mm tall and the gap to the faceplate is about 10 mm | needs a hole and a sealed antenna connector in the housing |
-| Board layout | no copper under the antenna, at a board edge | the same, and also away from the LCD's metal bezel and the reader zone | antenna position on the board does not matter |
-| Assembly | all surface-mount parts on the back; front-face parts soldered by hand | either move **all** surface-mount parts to the front and hand-solder the connectors and relay on the back (about the same hand work as before), or pay for double-sided assembly ($51.12 setup and $16.42 stencil instead of $8.18 and $1.53) | as option 1 |
+| Antenna position | About 24 mm from the machine, with the board's copper-free corner and the faceplate in front of it | About 28 mm from the machine, with only the plastic faceplate in front of it | Outside the housing, on its side or top |
+| Expected WiFi | Unknown; possibly somewhat worse than option 2 [assumed; untested] | Unknown; the closest to V1's arrangement [assumed; untested] | Best, and does not depend on how the box is mounted |
+| Fits | yes | yes: the module is 3 mm tall and the gap to the faceplate is about 14 mm | needs a hole and a sealed antenna connector in the housing |
+| Board layout | no copper under the antenna, at a board edge, 15 mm from metal parts | the same; the metal parts to keep away are the LCD bezel, the button body and the USB-C socket | antenna position on the board does not matter |
+| Assembly | all surface-mount parts on the back; front-face parts soldered by hand | either move **all** surface-mount parts to the front and hand-solder the connectors and relay on the back (about the same hand work), or pay for double-sided assembly ($51.12 setup and $16.42 stencil instead of $8.18 and $1.53) | as option 1 |
 | Cost per box | none extra | none extra if all surface-mount parts move to the front | module about $0.30 more [confirmed], plus an antenna and cable, not priced |
-| Drawbacks | weak WiFi is likely on metal machines | the BOOT button is behind the faceplate, and the USB-C socket has to sit at the board edge to be reachable with the housing open | an antenna stub can be knocked off on movable tools, and is one more sealed opening |
+| Drawbacks | the placement Jason has flagged as a concern | the BOOT button is behind the faceplate, the USB-C socket has to sit at the board edge to be reachable with the housing open, and the connectors on the back sit behind the LCD, so they are soldered before the LCD is fitted | an antenna stub can be knocked off on movable tools, and is one more sealed opening |
 
-Options 1 and 3 use the same board, because the two modules share a footprint; option 3 is then the
-fix if option 1 proves weak. Option 2 is a different board layout. On an option 2 board the
-external-antenna module also fits, if a metal housing is used.
+Options 1 and 3 use the same board, because the two modules share a footprint [assumed; verify the
+land pattern]; option 3 is then the fix if option 1 proves weak. Option 2 is a different board
+layout. On an option 2 board the external-antenna module also fits.
 
-**The plug-in dev board (7.2, option 2) does not fit on the front**: on its sockets it is about 15
-to 20 mm tall [assumed], and the gap to the faceplate is about 10 mm. It would have to sit on the
-back, facing the machine, or use the external-antenna dev board. That is a further reason to prefer
-the soldered module.
+**The plug-in dev board (7.2, option 2) probably does not fit on the front**: on its sockets it is
+about 15 to 20 mm tall [assumed], against a gap of about 14 mm. It would sit on the back, or use
+the external-antenna dev board.
 
-**Recommendation: option 2, with all surface-mount parts on the front face**, so the antenna faces
-out as in V1 and assembly stays single-sided. Whichever option is chosen, the prototype should be
+**Recommendation: option 2, with all surface-mount parts on the front face.** It costs nothing
+extra, keeps assembly single-sided, and is the arrangement closest to V1, which is known to work.
+The advantage over option 1 may turn out to be small. Whichever is chosen, the prototype should be
 tested held against a steel plate, with the signal strength compared against a V1 unit in the same
-place.
+place, and option 3 is the fallback if it is weak.
 
 ## 8. Design details common to all options
 
@@ -481,14 +499,21 @@ removes most of V1's exposed wiring.
   a mitigation, not a fix.
 * **Recommendation: include the input now, firmware later.** A clip-on current transformer (for
   example YHDC SCT-013-030, $12.90 to $15.33 [snapshot]) on one machine wire in the mains
-  enclosure, wired to M12 pins 7 and 8. ESPHome's `ct_clamp` sensor reads it [confirmed].
+  enclosure, wired to M12 pins 7 and 8. ESPHome's `ct_clamp` sensor reads it [confirmed]. The
+  transformer's output swings above and below zero, which the ESP32 cannot read directly, so the
+  board biases the input to mid-supply (two resistors and a capacitor, counted among the resistors
+  and capacitors in section 11) and the static protection on those pins has to allow for it.
 
 ### 8.5 Display, LED and button
 
 * **LCD:** a bare 16x2 character LCD on a 16-pin header. The I2C chip that V1 has on a backpack
   (PCF8574) moves onto the board, at the same address, so the config is unchanged. It runs from
-  3.3 V, which removes V1's level converter [assumed to work: ESPHome only writes to the LCD;
-  verify on the prototype].
+  3.3 V, which removes V1's level converter [assumed to work: ESPHome only writes to the LCD].
+  One known risk: LCD controllers of this type have weak internal pull-ups to 5 V on their data
+  lines, which would pull the 3.3 V chip's pins above its rated maximum. It commonly works but is
+  outside the chip's ratings [assumed; the SPLC780 datasheet was not found]. If the bench check
+  shows a problem, the fallback is V1's arrangement: the chip at 5 V with a level converter on the
+  two I2C lines.
 * **Status LED:** a 5 mm or 8 mm through-hole addressable LED on the board, with an unfitted header
   for an external LED. Colour order differs between LED types and must be checked for the part
   chosen; V1's config uses `RGB`.
@@ -517,7 +542,7 @@ Nothing here has been applied to any config; these are proposals.
 | LCD | 22, 23 | 22, 23 | none |
 | Status LED | 27 | 27 | none, except the colour order of the LED fitted |
 | Oops button | 32 | 32 | none |
-| Oops LED | 5 | 5 | none |
+| Oops LED | 5 | 5 | none. GPIO5 is a boot-strapping pin, so the button LED may flicker at power-up; harmless |
 | Main relay | 33 | 33 | none |
 | Second relay | 14 | 14 | none |
 | Tamper switch | 12 | **35** | moved; no config uses it today |
@@ -598,7 +623,8 @@ sensor:
 
 All figures are per control box, in USD, using the prices in section 11. Board part prices
 use the 10-piece price (or the nearest break, as noted in section 11) at every quantity, so the 25
-and 50 columns are slightly high for the board. Reader prices use the break shown.
+and 50 columns are slightly high for the board. Reader prices use the break shown. The bare-board
+price is from a quote for a smaller board (7.4) and will rise a little.
 
 ### 10.1 Assembled board, without reader or LCD
 
@@ -617,7 +643,8 @@ and 50 columns are slightly high for the board. Reader prices use the break show
 | Assembly per board | $1.35 | $1.35 | $1.35 |
 | **Total** | **$23.23** | **$20.81** | **$19.79** |
 
-Fitting the solid-state relay instead of the G5V-1 adds about $0.57 per board.
+Fitting the solid-state relay instead of the G5V-1 adds about $0.57 per board, plus one more
+Extended part fee of $3.07 per order.
 
 ### 10.2 Whole control box, soldered module
 
@@ -745,7 +772,7 @@ These are notes on common practice, **not a certification or compliance claim**.
    it, and it gives a baseline to compare a V2 prototype against (7.5).
 6. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
 7. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
-   3.3 V?
+   3.3 V, without its pins being pulled above 3.3 V (8.5)?
 
 **Housing and layout:**
 

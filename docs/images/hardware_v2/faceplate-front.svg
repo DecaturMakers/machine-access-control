@@ -10,19 +10,19 @@
 <rect x='168.8' y='190.0' width='322.5' height='80.0' rx='0.0' fill='#bfe3a8' fill-opacity='1.0' stroke='#222' stroke-width='1.5'/>
 <text x='330.0' y='226.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='middle' fill='#111'>16x2 LCD window</text>
 <text x='330.0' y='240.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='middle' fill='#111'>64.5 x 16</text>
-<circle cx='210.0' cy='460.0' r='60.0' fill='#ffffff' stroke='#222' stroke-width='1.2' stroke-dasharray='4 3'/>
-<circle cx='210.0' cy='460.0' r='40.0' fill='#d9534f' stroke='#222' stroke-width='1.5'/>
-<text x='210.0' y='466.5' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#fff' font-weight='bold'>OOPS</text>
-<text x='210.0' y='551.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>16 mm button</text>
-<text x='210.0' y='564.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>with flip cover</text>
-<circle cx='460.0' cy='420.0' r='20.0' fill='#ffd54a' stroke='#222' stroke-width='1.5'/>
-<text x='460.0' y='369.3' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>status LED</text>
-<text x='460.0' y='382.3' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>5 or 8 mm</text>
-<circle cx='460.0' cy='515.0' r='5.0' fill='#222' stroke='#222' stroke-width='1.5'/>
-<circle cx='460.0' cy='515.0' r='12.5' fill='none' stroke='#222' stroke-width='1' stroke-dasharray='3 2'/>
-<text x='460.0' y='492.5' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111' font-weight='bold'>RESET</text>
-<text x='460.0' y='542.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='9' text-anchor='middle' fill='#111'>2 mm hole,</text>
-<text x='460.0' y='554.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='9' text-anchor='middle' fill='#111'>plugged</text>
+<circle cx='210.0' cy='510.0' r='60.0' fill='#ffffff' stroke='#222' stroke-width='1.2' stroke-dasharray='4 3'/>
+<circle cx='210.0' cy='510.0' r='40.0' fill='#d9534f' stroke='#222' stroke-width='1.5'/>
+<text x='210.0' y='516.5' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#fff' font-weight='bold'>OOPS</text>
+<text x='210.0' y='596.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>16 mm button</text>
+<text x='210.0' y='609.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>with flip cover</text>
+<circle cx='460.0' cy='390.0' r='20.0' fill='#ffd54a' stroke='#222' stroke-width='1.5'/>
+<text x='460.0' y='344.3' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>status LED</text>
+<text x='460.0' y='357.3' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111'>5 or 8 mm</text>
+<circle cx='460.0' cy='460.0' r='5.0' fill='#222' stroke='#222' stroke-width='1.5'/>
+<circle cx='460.0' cy='460.0' r='12.5' fill='none' stroke='#222' stroke-width='1' stroke-dasharray='3 2'/>
+<text x='460.0' y='437.5' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#111' font-weight='bold'>RESET</text>
+<text x='460.0' y='487.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='9' text-anchor='middle' fill='#111'>2 mm hole,</text>
+<text x='460.0' y='499.0' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='9' text-anchor='middle' fill='#111'>plugged</text>
 <rect x='530.0' y='113.0' width='411.5' height='494.0' rx='10.0' fill='#cfe4f7' fill-opacity='0.45' stroke='#1f5f99' stroke-width='1.8'/>
 <rect x='600.0' y='85.0' width='270.0' height='458.0' rx='15.0' fill='none' fill-opacity='1.0' stroke='#1f5f99' stroke-width='1' stroke-dasharray='6 4'/>
 <rect x='610.0' y='210.0' width='250.0' height='240.0' rx='0.0' fill='url(#hatch)' fill-opacity='0.6' stroke='#d98200' stroke-width='1'/>
@@ -33,12 +33,12 @@
 <text x='735.0' y='532.7' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='11' text-anchor='middle' fill='#111'>loaded from the top</text>
 <text x='735.0' y='141.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#1f5f99'>card goes in from the top</text>
 <text x='735.0' y='154.8' font-family='DejaVu Sans,Arial,Helvetica,sans-serif' font-size='10' text-anchor='middle' fill='#1f5f99'>(CR80 card, dashed)</text>
-<circle cx='562.5' cy='150.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
-<circle cx='909.0' cy='150.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
-<circle cx='562.5' cy='360.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
-<circle cx='909.0' cy='360.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
-<circle cx='562.5' cy='570.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
-<circle cx='909.0' cy='570.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='563.0' cy='193.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='908.5' cy='193.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='563.0' cy='360.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='908.5' cy='360.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='563.0' cy='574.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
+<circle cx='908.5' cy='574.0' r='8.0' fill='#bbb' stroke='#222' stroke-width='1'/>
 <circle cx='75.0' cy='85.0' r='9.0' fill='#999' stroke='#222' stroke-width='1.5'/>
 <circle cx='975.0' cy='85.0' r='9.0' fill='#999' stroke='#222' stroke-width='1.5'/>
 <circle cx='75.0' cy='635.0' r='9.0' fill='#999' stroke='#222' stroke-width='1.5'/>
