@@ -16,7 +16,7 @@ button, all wired point to point inside a 3D-printed box. It works, and no V1 un
 field. It is slow to build, though, and its RFID reader comes from a single AliExpress listing.
 
 This document proposes Version 2: **one circuit board mounted to the lid of the box**, carrying the
-display, RFID reader, status LED and a reset button, with only two cables inside the box. It keeps
+display, RFID reader, status LED and a reset button, with only two cables inside the box (three if the V1 reader module is used). It keeps
 the same connector and pinout as V1, so V1 and V2 boxes are interchangeable at the machine.
 
 Three choices are still open and are the main things to discuss:
@@ -284,7 +284,7 @@ Espressif].
 | Part | ESP32-WROOM-32E-N4, or -32UE-N4 for an external antenna | Espressif ESP32-DevKitC-32E or -32UE |
 | ESP32 cost | $3.31 (32E) or $3.62 (32UE) at 10 [confirmed, LCSC] | $10.00 each [confirmed, DigiKey; no quantity break shown] |
 | Extra parts the board needs | USB-C socket, USB-serial chip, 3.3 V regulator, BOOT button: $1.55 | two 19-pin sockets: $0.38 |
-| Board parts total (7.4, 10) | $11.04 | $16.55 |
+| Board parts total (10, 11) | $11.04 | $16.56 |
 | Assembled board cost at 25 | about $15.30 | about $20.80 |
 | Design work | more: USB, auto-reset and regulator circuits to draw and prove | less: the dev board brings them |
 | Board space | 18 x 25.5 mm, 3 mm tall | about 55 x 28 mm, about 15 to 20 mm tall on sockets [assumed] |
@@ -468,7 +468,8 @@ Nothing here has been applied to any config; these are proposals.
 
 **Why the tamper pin moves:** GPIO12 sets the flash voltage when the ESP32 starts, and Espressif's
 datasheet says it must be low at power-on [confirmed]. A tamper switch holding it high at power-on
-could stop the board booting.
+could stop the board booting. GPIO35 is input-only and has no internal pull-up, so the board
+provides one.
 
 **With reader option A, the existing `no-current-input.yaml` works unchanged.**
 
@@ -518,7 +519,7 @@ not been scoped in detail.
 ```yaml
 binary_sensor:
   - platform: gpio
-    pin: GPIO35          # tamper switch, M12 pin 5
+    pin: GPIO35          # tamper switch, M12 pin 5; pull-up resistor is on the board
     name: "Tamper"
     device_class: tamper
 
@@ -537,8 +538,9 @@ sensor:
 
 ## 10. Cost estimates
 
-All figures are per control box, in USD, using the prices in section 11. Part prices use the
-10-piece price at every quantity, so the 25 and 50 columns are slightly high.
+All figures are per control box, in USD, using the prices in section 11. Board part prices
+use the 10-piece price (or the nearest break, as noted in section 11) at every quantity, so the 25
+and 50 columns are slightly high for the board. Reader prices use the break shown.
 
 ### 10.1 Assembled board, without reader or LCD
 
@@ -551,11 +553,11 @@ All figures are per control box, in USD, using the prices in section 11. Part pr
 | Assembly per board | $0.85 | $0.85 | $0.85 |
 | **Total** | **$18.44** | **$15.28** | **$14.02** |
 | **Plug-in dev board** (7.2 option 2) | | | |
-| Parts on the board, including the dev board | $16.55 | $16.55 | $16.55 |
+| Parts on the board, including the dev board | $16.56 | $16.56 | $16.56 |
 | Bare board | $1.80 | $1.49 | $1.18 |
 | Assembly fees per order, shared | $3.52 | $1.41 | $0.70 |
 | Assembly per board | $1.35 | $1.35 | $1.35 |
-| **Total** | **$23.22** | **$20.80** | **$19.78** |
+| **Total** | **$23.23** | **$20.81** | **$19.79** |
 
 Fitting the solid-state relay instead of the G5V-1 adds about $0.57 per board.
 
@@ -571,7 +573,7 @@ designed), $42.71 in all.
 | B: ID-12LA ($32.50; $30.88 at 25+) | $93.65 | $88.87 | $87.61 | |
 | C: EM4095 on the board ($4.21; $3.96 at 25+) | $65.36 | $61.95 | $60.69 | |
 
-For the plug-in dev board, add $4.78 at 10, $5.52 at 25 and $5.76 at 50.
+For the plug-in dev board, add $4.79 at 10, $5.53 at 25 and $5.77 at 50.
 
 **Not included:**
 
@@ -626,7 +628,7 @@ carry no extra fee, each Extended part type carries one. LCSC pages are at
 
 For the dev-board option, remove the ESP32 module, USB-serial chip, USB-C socket, 1 A regulator and
 BOOT button (-$4.86) and add two 19-pin sockets (C22373905, $0.1887 each at 5) and an
-ESP32-DevKitC-32E or -32UE ($10.00, DigiKey): $16.55.
+ESP32-DevKitC-32E or -32UE ($10.00, DigiKey): $16.56.
 
 Not priced: the terminal block's board half, the 16-pin LCD header, the ID-12LA socket, the USB
 auto-reset transistors, a USB diode, the bulk capacitor and a ferrite. All are low-cost parts. The
