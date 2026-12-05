@@ -16,8 +16,8 @@
 
 - **Finding**: the firmware's first POST is triggered by `wifi.on_connect`, a few seconds
   after boot. ESPHome's `debug` component publishes the `reset_reason` text sensor from
-  `DebugComponent::dump_config()` (seen in the 2025.2.2 source; to be re-checked against
-  2026.10.2 during implementation), which runs once setup has finished. The order of the
+  `DebugComponent::dump_config()` (confirmed in the 2026.10.2 source,
+  `esphome/components/debug/debug_component.cpp`), which runs once setup has finished. The order of the
   two is not guaranteed by anything in the config, and a text sensor that has not
   published has `state == ""`.
 - **Decision**: the server treats `""` as unknown, and if a reboot was detected with an
