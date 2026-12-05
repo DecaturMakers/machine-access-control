@@ -19,13 +19,14 @@ This document proposes Version 2: **one circuit board mounted to the lid of the 
 display, RFID reader, status LED and a reset button, with only two cables inside the box (three if the V1 reader module is used). It keeps
 the same connector and pinout as V1, so V1 and V2 boxes are interchangeable at the machine.
 
-Three choices are still open and are the main things to discuss:
+Four choices are still open and are the main things to discuss:
 
 | Choice | Options | Section |
 |---|---|---|
 | RFID reader | A: the V1 reader module; B: ID-12LA module; C: reader chip and antenna on the board | 7.1 |
 | ESP32 | soldered module, or a plug-in dev board | 7.2 |
 | Output relay | small mechanical signal relay, or a solid-state relay | 7.3 |
+| WiFi antenna | where the ESP32 sits on the board, or an external antenna | 7.5 |
 
 Estimated cost per control box at 25 units is **about $62 to $89**, depending mostly on the reader,
 against $67.08 for V1 (section 10).
@@ -153,14 +154,8 @@ These are the starting points for the separate enclosure work.
   faceplate, not only by its socket.
 * **Metal housing:** the faceplate over the LCD and reader must stay non-metallic, the reader
   should be at least 25 mm from the metal edge [assumed], and WiFi needs the external antenna.
-* **Mounted against a metal machine** (the normal case): the ESP32 is on the back of the board,
-  so its antenna sits about 25 mm from the machine's surface. Metal that close detunes the antenna
-  and reduces its efficiency, though it also reflects the signal out through the front of the box.
-  Espressif asks for 15 mm clear of metal around the antenna, which this meets, but not by much
-  [assumed; Espressif hardware design guidelines, not re-read]. V1 has the same arrangement, with
-  the dev board in the base of the box against the machine, and works on the laser cutter, mill and
-  bandsaw. If WiFi is weak on a prototype held against steel, the external-antenna module fits the
-  same footprint, with the antenna on the side or top of the housing.
+* **Mounted against a metal machine** (the normal case): where the ESP32's WiFi antenna sits
+  matters, and the placement in the first mock-up is a known weak point. See 7.5.
 
 ## 6. Proposed architecture
 
@@ -220,7 +215,9 @@ from the top, and sits on the outside over the reader.
 ![Faceplate front view mock-up](images/hardware_v2/faceplate-front.svg)
 
 **Board placement.** Parts that face the user are through-hole parts on the front. Everything else
-is on the back, so machine assembly is single-sided.
+is on the back, so machine assembly is single-sided. This drawing shows the ESP32 on the back,
+which is option 1 in section 7.5 and is not the recommended placement; the drawing has not been
+redrawn for the other options.
 
 ![Board front and back placement mock-up](images/hardware_v2/board-layout.svg)
 
@@ -406,6 +403,33 @@ for each of 11 "Extended" part types [assumed: charged per unique part], $0.45 p
 $3.58 through-hole labour, which is **$47.51 per order**; plus about $0.85 per board for solder
 joints [assumed joint counts]. The dev-board version has 7 Extended part types: $35.23 per order
 and about $1.35 per board.
+
+### 7.5 WiFi antenna placement
+
+The control box is normally mounted flat against a metal machine. In V1 the ESP32 dev board sits in
+the base with its antenna facing out towards the lid, and nothing but plastic in front of it
+[confirmed by Jason]. The first V2 mock-up puts the ESP32 module on the back of the board, which is
+worse: the antenna faces the machine, about 25 mm from it, and sits between the machine behind and
+the board in front. How much WiFi range that costs cannot be known without a test, but it is a
+step down from V1 and should not be the default.
+
+| | 1. Module on the back (as drawn) | 2. Module on the front of the board | 3. External antenna |
+|---|---|---|---|
+| Antenna position | Faces the machine, about 25 mm from it, with the board in front | Faces out through the plastic faceplate, about 38 mm from the machine, with nothing but the faceplate in front | Outside the housing, on its side or top |
+| Expected WiFi | Worst of the three [assumed; untested] | Similar to V1 or better [assumed; untested] | Best, and does not depend on how the box is mounted |
+| Fits | yes | yes: the module is 3 mm tall and the gap to the faceplate is about 10 mm | needs a hole and a sealed antenna connector in the housing |
+| Board layout | no copper under the antenna, at a board edge | the same, and also away from the LCD's metal bezel and the reader zone | antenna position on the board does not matter |
+| Assembly | all surface-mount parts on the back; front-face parts soldered by hand | either move **all** surface-mount parts to the front and hand-solder the connectors and relay on the back (about the same hand work as before), or pay for double-sided assembly ($51.12 setup and $16.42 stencil instead of $8.18 and $1.53) | as option 1 |
+| Cost per box | none extra | none extra if all surface-mount parts move to the front | module about $0.30 more [confirmed], plus an antenna and cable, not priced |
+| Drawbacks | weak WiFi is likely on metal machines | USB-C, the BOOT button and the debug header are then behind the faceplate, so first flashing happens before the board is mounted, or through a side-facing connector | an antenna stub can be knocked off on movable tools, and is one more sealed opening |
+
+Options 1 and 3 use the same board, because the two modules share a footprint; option 3 is then the
+fix if option 1 proves weak. Option 2 is a different board layout.
+
+**Recommendation: option 2, with all surface-mount parts on the front face**, so the antenna faces
+out as in V1 and assembly stays single-sided. Whichever option is chosen, the prototype should be
+tested held against a steel plate, with the signal strength compared against a V1 unit in the same
+place.
 
 ## 8. Design details common to all options
 
@@ -695,47 +719,48 @@ These are notes on common practice, **not a certification or compliance claim**.
 
 ## 13. Open questions and decisions needed
 
-**The three main choices:**
+**The four main choices:**
 
 1. **Reader:** which option (A, B or C)? And should the board be laid out for more than one, as
    suggested in 7.1?
 2. **ESP32:** soldered module or plug-in dev board (7.2)?
 3. **Pilot relay:** G5V-1 by default with a solid-state footprint beside it (7.3), or the other way
    round?
+4. **WiFi antenna:** ESP32 on the front of the board, on the back, or an external antenna (7.5)?
 
 **Facts to establish:**
 
-4. How strong is the WiFi signal on existing V1 units mounted on metal machines? ESPHome reports
-   it, and it shows how much margin V2's similar antenna position has (5.3).
-5. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
-6. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
+5. How strong is the WiFi signal on existing V1 units mounted on metal machines? ESPHome reports
+   it, and it gives a baseline to compare a V2 prototype against (7.5).
+6. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
+7. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
    3.3 V?
 
 **Housing and layout:**
 
-7. Printed housing, or a metal housing with a printed faceplate, or both?
-8. Card pocket: reuse V1's laser-cut acrylic pocket unchanged, and how should it fix to the
+8. Printed housing, or a metal housing with a printed faceplate, or both?
+9. Card pocket: reuse V1's laser-cut acrylic pocket unchanged, and how should it fix to the
    faceplate without its screws meeting the board?
-9. Mounting: keep V1's 100 mm VESA and AMPS hole patterns on the new housing?
-10. Is about 190 x 120 mm an acceptable faceplate size? (How big is the V1 lid?)
+10. Mounting: keep V1's 100 mm VESA and AMPS hole patterns on the new housing?
+11. Is about 190 x 120 mm an acceptable faceplate size? (How big is the V1 lid?)
 
 **Ordering:**
 
-11. How many boards in the first order? JLCPCB's cheaper assembly service takes at most 50.
-12. Is hand-soldering the front-face parts (10 to 15 minutes per board) acceptable, or is the
+12. How many boards in the first order? JLCPCB's cheaper assembly service takes at most 50.
+13. Is hand-soldering the front-face parts (10 to 15 minutes per board) acceptable, or is the
     dearer double-sided service preferred (7.4)?
 
 **Smaller items:**
 
-13. Reset button: is it right that it is the only reset button, and that a press opens the relay?
-14. Keep the current-sensor input and the unfitted watchdog footprint?
-15. Should the external-LED header stay, now that an on-board LED is accepted?
+14. Reset button: is it right that it is the only reset button, and that a press opens the relay?
+15. Keep the current-sensor input and the unfitted watchdog footprint?
+16. Should the external-LED header stay, now that an on-board LED is accepted?
 
 ## 14. Next steps
 
 None of these has started, and each needs a decision from section 13 first.
 
-1. Discuss this document and settle the three main choices.
+1. Discuss this document and settle the four main choices.
 2. Bench checks that need no new board: an ID-12LA on a dev board, and the LCD on 3.3 V I2C.
 3. Schematic and board layout, in a new `hardware/v2_mcu/` directory beside `hardware/v1_mcu/`
    (proposed; not created).
