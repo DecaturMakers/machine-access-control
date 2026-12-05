@@ -96,9 +96,11 @@ photos. The points that matter for V2:
 | 25 A solid-state relay | SSR-25DA, 3 to 32 VDC control input, 24 to 380 VAC load [confirmed, listing] | about 7.5 mA at 5 V [assumed: typical] |
 | 40 A 2-pole contactor | HVAC-style contactor with a **240 VAC coil** [confirmed, listing] | not driven by the control box directly: the relay module switches its coil |
 
-So the control box's relay contact only ever carries a few milliamps to about 100 mA at 5 VDC, or a
-VFD's logic input. How M12 pins 3 and 4 are wired to the relay module in existing installs (to its
-trigger input, or to its supply) is not recorded in the docs and is an open question (section 13).
+**Wiring in the mains enclosure** [confirmed by Jason]: M12 pin 3 connects to the 5 V supply's
+output and pin 4 to the relay module's trigger input. The control box's relay contact therefore
+passes 5 V to the trigger input and carries only the trigger current, a few milliamps. The module's
+coil current does not flow through the M12 cable's relay pins, and no coil voltage spike reaches
+the control box.
 
 ## 4. What V2 should fix
 
@@ -151,6 +153,14 @@ These are the starting points for the separate enclosure work.
   faceplate, not only by its socket.
 * **Metal housing:** the faceplate over the LCD and reader must stay non-metallic, the reader
   should be at least 25 mm from the metal edge [assumed], and WiFi needs the external antenna.
+* **Mounted against a metal machine** (the normal case): the ESP32 is on the back of the board,
+  so its antenna sits about 25 mm from the machine's surface. Metal that close detunes the antenna
+  and reduces its efficiency, though it also reflects the signal out through the front of the box.
+  Espressif asks for 15 mm clear of metal around the antenna, which this meets, but not by much
+  [assumed; Espressif hardware design guidelines, not re-read]. V1 has the same arrangement, with
+  the dev board in the base of the box against the machine, and works on the laser cutter, mill and
+  bandsaw. If WiFi is weak on a prototype held against steel, the external-antenna module fits the
+  same footprint, with the antenna on the side or top of the housing.
 
 ## 6. Proposed architecture
 
@@ -318,8 +328,8 @@ worth about $5.50 per unit.
 
 ### 7.3 Output ("pilot") relay
 
-The relay on M12 pins 3 and 4 only switches control circuits: a relay module's opto-isolated input
-(a few mA), a solid-state relay's input (about 7.5 mA), or a VFD's logic input (section 3). It
+The relay on M12 pins 3 and 4 only switches control circuits: 5 V to a relay module's
+opto-isolated trigger input (a few mA; see section 3), a solid-state relay's input (about 7.5 mA), or a VFD's logic input (section 3). It
 never switches a motor, and it cannot switch the 240 VAC contactor coil directly; the M12 connector
 is rated 30 V.
 
@@ -333,7 +343,7 @@ VFD inputs.
 | Rating | 1 A at 24 VDC, 0.5 A at 125 VAC [confirmed, Omron datasheet] | 2 A, 40 V, AC or DC [confirmed, Toshiba datasheet] |
 | Small-signal switching | Gold-alloy contacts, specified down to 1 mA at 5 VDC [confirmed] | No contacts; switches any current down to zero. 0.1 Ω on, leaks at most 1 µA off [confirmed] |
 | Typical failure | Wears out or fails **open** (machine will not enable). At these currents contacts do not weld | Semiconductor switches usually fail **shorted** (output stuck on) after a voltage spike or overload [assumed: general behaviour of MOSFET relays] |
-| Voltage spikes from the far end | Tolerant: a contact is just metal | Needs a surge-clamp diode across the output. The mains-box relay modules normally have their own flyback diode [assumed] |
+| Voltage spikes from the far end | Tolerant: a contact is just metal | Needs a surge-clamp diode across the output, as protection against static and cable pickup. The relay module's coil is not in this circuit, so there is no coil spike |
 | Vibration | Contacts can bounce under shock or vibration, which could briefly drop the downstream relay [assumed; to be tested on a planer] | Immune |
 | Life | Mechanical: millions of operations; far beyond this use | No wear |
 | Drive | 30 mA coil [confirmed], through a transistor with a flyback diode | 3 mA LED, through a resistor |
@@ -695,34 +705,31 @@ These are notes on common practice, **not a certification or compliance claim**.
 
 **Facts to establish:**
 
-4. How are M12 pins 3 and 4 wired to the relay module in existing mains enclosures: to the trigger
-   input or to the module's supply? The repo documents the control-box end only. It affects only
-   the fine detail of 7.3 (a few mA or about 100 mA through the contact), not the overall design.
-5. Whether the relay modules in use have a flyback diode across the coil (only matters if the
-   solid-state relay is chosen).
-6. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
-7. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
+4. How strong is the WiFi signal on existing V1 units mounted on metal machines? ESPHome reports
+   it, and it shows how much margin V2's similar antenna position has (5.3).
+5. Does the "Tag in Range" pin on a real ID-12LA work as the datasheet text says?
+6. Does the SPLC780-based LCD work with ESPHome's `lcd_pcf8574` driver, and with the I2C chip at
    3.3 V?
 
 **Housing and layout:**
 
-8. Printed housing, or a metal housing with a printed faceplate, or both?
-9. Card pocket: reuse V1's laser-cut acrylic pocket unchanged, and how should it fix to the
+7. Printed housing, or a metal housing with a printed faceplate, or both?
+8. Card pocket: reuse V1's laser-cut acrylic pocket unchanged, and how should it fix to the
    faceplate without its screws meeting the board?
-10. Mounting: keep V1's 100 mm VESA and AMPS hole patterns on the new housing?
-11. Is about 190 x 120 mm an acceptable faceplate size? (How big is the V1 lid?)
+9. Mounting: keep V1's 100 mm VESA and AMPS hole patterns on the new housing?
+10. Is about 190 x 120 mm an acceptable faceplate size? (How big is the V1 lid?)
 
 **Ordering:**
 
-12. How many boards in the first order? JLCPCB's cheaper assembly service takes at most 50.
-13. Is hand-soldering the front-face parts (10 to 15 minutes per board) acceptable, or is the
+11. How many boards in the first order? JLCPCB's cheaper assembly service takes at most 50.
+12. Is hand-soldering the front-face parts (10 to 15 minutes per board) acceptable, or is the
     dearer double-sided service preferred (7.4)?
 
 **Smaller items:**
 
-14. Reset button: is it right that it is the only reset button, and that a press opens the relay?
-15. Keep the current-sensor input and the unfitted watchdog footprint?
-16. Should the external-LED header stay, now that an on-board LED is accepted?
+13. Reset button: is it right that it is the only reset button, and that a press opens the relay?
+14. Keep the current-sensor input and the unfitted watchdog footprint?
+15. Should the external-LED header stay, now that an on-board LED is accepted?
 
 ## 14. Next steps
 
@@ -736,5 +743,6 @@ None of these has started, and each needs a decision from section 13 first.
 5. A small prototype order, approved by Jason before it is placed.
 6. Prototype tests: relay state through power-up, reset and brown-out; current draw; reader
    behaviour in printed and metal housings; relay contact bounce on a planer; the reset button
-   through a printed faceplate; WiFi with both antenna types.
+   through a printed faceplate; WiFi with both antenna types, with the box held against a steel
+   surface.
 7. After a working prototype: a "Version 2" section in `hardware.rst`, and a V2 ESPHome config.
