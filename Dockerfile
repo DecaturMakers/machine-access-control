@@ -1,4 +1,4 @@
-FROM python:3.13-trixie AS base
+FROM python:3.15-trixie AS base
 
 FROM base AS builder
 COPY . /app

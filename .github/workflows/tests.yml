@@ -17,11 +17,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { python: "3.13", os: "ubuntu-latest", session: "pre-commit" }
-          - { python: "3.13", os: "ubuntu-latest", session: "safety" }
-          - { python: "3.13", os: "ubuntu-latest", session: "mypy" }
-          - { python: "3.13", os: "ubuntu-latest", session: "tests" }
-          - { python: "3.13", os: "ubuntu-latest", session: "typeguard" }
+          - { python: "3.15", os: "ubuntu-latest", session: "pre-commit" }
+          - { python: "3.15", os: "ubuntu-latest", session: "safety" }
+          - { python: "3.15", os: "ubuntu-latest", session: "mypy" }
+          - { python: "3.15", os: "ubuntu-latest", session: "tests" }
+          - { python: "3.15", os: "ubuntu-latest", session: "typeguard" }
 
     env:
       NOXSESSION: ${{ matrix.session }}
