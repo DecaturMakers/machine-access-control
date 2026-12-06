@@ -73,11 +73,20 @@ jobs:
           tags: |
             ghcr.io/${{ steps.image.outputs.repo }}:${{ steps.version_check.outputs.current_version }}
             ghcr.io/${{ steps.image.outputs.repo }}:latest
+      - name: Set up Python for PyPI build
+        if: steps.version_check.outputs.should_release == 'true'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
       - name: Build and publish to pypi
         if: steps.version_check.outputs.should_release == 'true'
-        uses: JRubics/poetry-publish@4b3306307f536bbfcb559603629b3b4f6aef5ab8 # v2.1
-        with:
-          pypi_token: ${{ secrets.PYPI_TOKEN }}
+        env:
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+        run: |
+          python -m pip install --constraint=.github/workflows/constraints.txt pip poetry
+          poetry config pypi-token.pypi "$PYPI_TOKEN"
+          poetry build
+          poetry publish --no-interaction
       - name: Create git tag
         if: steps.version_check.outputs.should_release == 'true'
         run: |
