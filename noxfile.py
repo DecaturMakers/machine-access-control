@@ -23,7 +23,7 @@ except ImportError:
 
 
 package = "dm_mac"
-python_versions = ["3.13"]
+python_versions = ["3.15"]
 nox.needs_version = ">= 2024.4.15"
 nox.options.sessions = (
     "pre-commit",
