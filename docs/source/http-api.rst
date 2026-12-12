@@ -92,8 +92,7 @@ every update. A missing, empty or non-string value means "unknown"; values
 longer than 100 characters are truncated. The response is not affected.
 
 The server stores the latest value and reports it only when it detects that
-the MCU has rebooted (an update whose ``uptime`` is lower than the previous
-one):
+the MCU has rebooted (see :ref:`http-api.stale-updates`):
 
 * a ``WARNING`` log line from ``dm_mac.models.machine``: ``Uptime of 3.5 is
   less than last uptime of 1000.0; machine control unit has rebooted (reset
@@ -120,6 +119,50 @@ The latest value is also exposed as the ``reset_reason`` label of the
    answer every update that contains the field with HTTP 500; the firmware
    counts those as failed POSTs and its liveness watchdog eventually reboots
    the unit.
+
+.. _http-api.stale-updates:
+
+MCU Reboots, Stale Updates and Boot ID
+--------------------------------------
+
+On a lossy WiFi link an update can reach the server tens of seconds late,
+after updates the MCU sent later (the ESP's TCP stack keeps retransmitting a
+request after the firmware's HTTP client has given up on it). Such a stale
+update reports a lower ``uptime`` than the last one, just like the first
+update after a reboot.
+
+``POST /api/machine/update`` accepts an optional request field, ``boot_id``
+(string): a random ID the MCU generates once per boot (for example the hex of
+a random 32-bit value). Blank or non-string values count as missing; values
+longer than 64 characters are truncated. The server stores the latest value
+for each machine.
+
+* If the update and the stored state both have a boot ID, a **different** ID
+  means the MCU rebooted, whatever its uptime; the **same** ID with a lower
+  uptime means the update is stale.
+* Otherwise (older firmware, or the first update carrying a boot ID), a lower
+  uptime means a reboot only if it is more than ``STALE_UPDATE_WINDOW_SEC``
+  (120) seconds lower than the stored uptime, or below
+  ``FRESH_BOOT_UPTIME_SEC`` (60) seconds. A smaller drop is a stale update.
+  These thresholds come from production data: late updates were 13-47 s
+  behind with uptimes of at least 127 s, while real reboots looked like
+  1728 → 183 and 250 → 2.
+
+A stale update is not applied at all: none of its values (RFID, Oops, uptime,
+WiFi, amps, reset reason, boot ID) are used and no reboot is handled. Only the
+machine's ``last_checkin`` time is updated. The server logs a ``WARNING``
+(``Ignoring stale update from machine hammer: uptime of 1156.0 is less than
+last uptime of 1203.0 ...``), increments the ``mac_stale_updates_total``
+Prometheus counter, and answers with HTTP 200 and the machine's current
+desired state.
+
+Without a boot ID, two cases cannot be told apart from a stale update: a unit
+that reboots and makes its first successful POST more than 60 s after boot,
+within 120 s of uptime of its last stored update, and a stored uptime that
+was itself from a stale update. Firmware that sends ``boot_id`` detects both.
+
+Deploy a server version that accepts ``boot_id`` before flashing any unit with
+firmware that sends it (see the warning above).
 
 The ``display`` field is byte-identical between pre-feature and post-feature
 servers for any given (machine, operator, machine state) tuple. ``second_relay``
@@ -245,5 +288,9 @@ The ``mac_state_save_timeouts_total`` counter (one sample per machine)
 exposes the lifetime count of writes to the per-machine pickle that
 exceeded ``STATE_SAVE_TIMEOUT_SEC``. See `State Save Timeout (HTTP 503)`_
 above for the firmware-facing behavior.
+
+The ``mac_stale_updates_total`` counter (one sample per machine) exposes
+the lifetime count of stale updates that were ignored. See
+:ref:`http-api.stale-updates`.
 
 See :py:mod:`dm_mac.views.prometheus` for details on the available metrics.

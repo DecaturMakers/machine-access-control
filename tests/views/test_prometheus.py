@@ -279,6 +279,14 @@ class TestPrometheus:
         mac_state_save_timeouts_total{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
         mac_state_save_timeouts_total{display_name="esp32test",machine_name="esp32test"} 0.0
         mac_state_save_timeouts_total{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
+        # HELP mac_stale_updates_total Lifetime count of stale (late, out-of-order) updates from the machine that were ignored
+        # TYPE mac_stale_updates_total counter
+        mac_stale_updates_total{display_name="Metal Mill",machine_name="metal-mill"} 0.0
+        mac_stale_updates_total{display_name="hammer",machine_name="hammer"} 0.0
+        mac_stale_updates_total{display_name="permissive-lathe",machine_name="permissive-lathe"} 0.0
+        mac_stale_updates_total{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
+        mac_stale_updates_total{display_name="esp32test",machine_name="esp32test"} 0.0
+        mac_stale_updates_total{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
         """).replace("__FILE_MTIME__", actual_mtime_str)  # noqa: E501
         assert custom_metrics == expected
         assert (
@@ -485,6 +493,14 @@ class TestPrometheus:
         mac_state_save_timeouts_total{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
         mac_state_save_timeouts_total{display_name="esp32test",machine_name="esp32test"} 0.0
         mac_state_save_timeouts_total{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
+        # HELP mac_stale_updates_total Lifetime count of stale (late, out-of-order) updates from the machine that were ignored
+        # TYPE mac_stale_updates_total counter
+        mac_stale_updates_total{display_name="Metal Mill",machine_name="metal-mill"} 0.0
+        mac_stale_updates_total{display_name="hammer",machine_name="hammer"} 0.0
+        mac_stale_updates_total{display_name="permissive-lathe",machine_name="permissive-lathe"} 0.0
+        mac_stale_updates_total{display_name="restrictive-lathe",machine_name="restrictive-lathe"} 0.0
+        mac_stale_updates_total{display_name="esp32test",machine_name="esp32test"} 0.0
+        mac_stale_updates_total{display_name="always-on-machine",machine_name="always-on-machine"} 0.0
         """).replace("__FILE_MTIME__", actual_mtime_str)  # noqa: E501
         assert custom_metrics == expected
         assert (

@@ -40,6 +40,15 @@ class MachineUpdateRequest(BaseModel):
         "server detects that the MCU has rebooted. Older firmware omits this "
         "field; a missing or empty value means unknown.",
     )
+    boot_id: Optional[str] = Field(
+        default=None,
+        description="Random ID the ESP32 (MCU) generates once per boot (e.g. "
+        "hex of a random 32-bit value). A change from the stored value means "
+        "the MCU rebooted, whatever its uptime; the same value with a lower "
+        "uptime means the update was sent before the last one and arrived "
+        "late, so it is ignored. Older firmware omits this field; then the "
+        "server tells reboots from late updates by uptime alone.",
+    )
 
 
 class MachineUpdateResponse(BaseModel):

@@ -63,6 +63,11 @@ async def update() -> Tuple[Response, int]:
         e.g. ``Reset due to task watchdog``. Sent on every update by firmware
         that supports it; missing or empty means unknown. Logged and sent to
         Slack when a reboot of the MCU is detected.
+    - ``boot_id`` (string; optional) - random ID the ESP32 (MCU) generates
+        once per boot. A changed value means the MCU rebooted; the same value
+        with a lower uptime means a late, out-of-order update, which is
+        ignored. Without it, reboots and late updates are told apart by
+        uptime alone.
     """
     # EXAMPLE Payloads for ESP without amperage sensor
     #

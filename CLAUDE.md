@@ -206,9 +206,18 @@ as `/api/machine/*`):
 
 ### MCU Reboot Detection and Reset Reason
 
-`MachineState.update()` treats an update whose `uptime` is lower than the stored
-one as an MCU reboot and calls `_handle_reboot()` (logs out the user, resets the
-relay, fires the `reboot` webhook, posts to the Slack control channel).
+`MachineState.update()` uses `_classify_update()` to decide whether an update
+reveals an MCU reboot or is stale (sent earlier, arrived late and out of order
+over bad WiFi). With the optional `boot_id` request field (random per boot) on
+both the update and the stored state, a changed ID is a reboot and the same ID
+with a lower uptime is stale. Otherwise a lower uptime is a reboot only if it
+dropped by more than `STALE_UPDATE_WINDOW_SEC` (120) or is below
+`FRESH_BOOT_UPTIME_SEC` (60), and stale if not. On a reboot it calls
+`_handle_reboot()` (logs out the user, resets the relay, fires the `reboot`
+webhook, posts to the Slack control channel). A stale update is not applied at
+all: only `last_checkin` is updated, it is logged at WARNING, counted in
+`MachineState.stale_updates` (`mac_stale_updates_total`), and the response is
+the current desired state.
 
 The optional `reset_reason` request field (free text from ESPHome's `debug`
 component; sent on every update by the 2026.10.2 firmware) is normalized by
