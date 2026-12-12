@@ -15,11 +15,13 @@ from unittest.mock import patch
 
 import pytest
 
+from dm_mac.models.machine import BOOT_ID_MAX_LEN
 from dm_mac.models.machine import RESET_REASON_MAX_LEN
 from dm_mac.models.machine import FleetTimeoutTracker
 from dm_mac.models.machine import Machine
 from dm_mac.models.machine import MachineState
 from dm_mac.models.machine import StateSaveTimeoutError
+from dm_mac.models.machine import normalize_boot_id
 from dm_mac.models.machine import normalize_reset_reason
 from dm_mac.models.users import User
 from dm_mac.models.users import UsersConfig
@@ -160,6 +162,9 @@ class TestSaveCache(MachineStateTester):
             "uptime": 0,
             "reset_reason": None,
             "reset_reason_pending": False,
+            "boot_id": None,
+            "previous_boot_id": None,
+            "stale_updates": 0,
             "status_led_rgb": (0, 0, 0),
             "status_led_brightness": 0,
             "wifi_signal_db": None,
@@ -215,6 +220,9 @@ class TestSaveCache(MachineStateTester):
             "uptime": 0,
             "reset_reason": None,
             "reset_reason_pending": False,
+            "boot_id": None,
+            "previous_boot_id": None,
+            "stale_updates": 0,
             "status_led_rgb": (0.25, 0.3, 0.4),
             "status_led_brightness": 0.25,
             "wifi_signal_db": 0.25,
@@ -923,3 +931,57 @@ class TestResetReasonCache(MachineStateTester):
         self.cls._load_from_cache()
         assert self.cls.reset_reason == "Brownout reset (software or hardware)"
         assert self.cls.reset_reason_pending is True
+
+
+class TestBootIdCache(MachineStateTester):
+    """Test the boot ID and stale-update count fields."""
+
+    def test_init_defaults(self) -> None:
+        """Test that the boot ID is unknown and no stale updates by default."""
+        assert self.cls.boot_id is None
+        assert self.cls.previous_boot_id is None
+        assert self.cls.stale_updates == 0
+
+    def test_load_from_cache_backward_compat(self, tmp_path: Path) -> None:
+        """Test that a pickle written before these fields existed loads."""
+        state = {"machine_name": "MachineName", "uptime": 99.0}
+        self.cls._state_path = str(tmp_path) + "/MachineName-state.pickle"
+        with open(os.path.join(tmp_path, "MachineName-state.pickle"), "wb") as f:
+            pickle.dump(state, f, pickle.HIGHEST_PROTOCOL)
+        self.cls._load_from_cache()
+        assert self.cls.uptime == 99.0
+        assert self.cls.boot_id is None
+        assert self.cls.previous_boot_id is None
+        assert self.cls.stale_updates == 0
+
+    def test_save_load_roundtrip(self, tmp_path: Path) -> None:
+        """Test that the fields survive a save and load."""
+        self.cls._state_path = str(tmp_path) + "/MachineName-state.pickle"
+        self.cls.boot_id = "deadbeef"
+        self.cls.previous_boot_id = "1a2b3c4d"
+        self.cls.stale_updates = 3
+        self.cls._save_cache()
+        self.cls.boot_id = None
+        self.cls.previous_boot_id = None
+        self.cls.stale_updates = 0
+        self.cls._load_from_cache()
+        assert self.cls.boot_id == "deadbeef"
+        assert self.cls.previous_boot_id == "1a2b3c4d"
+        assert self.cls.stale_updates == 3
+
+    @pytest.mark.parametrize(
+        "value,expected",
+        [
+            ("deadbeef", "deadbeef"),
+            (" deadbeef\n", "deadbeef"),
+            ("", None),
+            ("   ", None),
+            (None, None),
+            (12345, None),
+            (["deadbeef"], None),
+            ("x" * 250, "x" * BOOT_ID_MAX_LEN),
+        ],
+    )
+    def test_normalize(self, value: Any, expected: Optional[str]) -> None:
+        """Test that only non-blank strings are kept, stripped and bounded."""
+        assert normalize_boot_id(value) == expected
