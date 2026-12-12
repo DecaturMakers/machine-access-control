@@ -100,7 +100,7 @@ Releases are automated and driven by the version in `pyproject.toml` — do **no
 poetry version minor
 ```
 
-On every push to `main`, `.github/workflows/release.yml` compares the `pyproject.toml` version against the latest GitHub release. If it is higher, the workflow automatically creates the git tag (bare version, e.g. `0.14.0` — no `v` prefix), builds and pushes the Docker image to GHCR, publishes to PyPI, and creates a GitHub release with generated notes. If the version is unchanged, the workflow no-ops.
+On every push to `main`, `.github/workflows/release.yml` compares the `pyproject.toml` version against the latest GitHub release. If it is higher, the workflow automatically creates the git tag (bare version, e.g. `0.14.0` — no `v` prefix), builds the Docker image and smoke-tests it (`util/smoke-test-image.sh`: the container must serve `GET /metrics`, else the release stops), pushes it to GHCR, publishes to PyPI, and creates a GitHub release with generated notes. If the version is unchanged, the workflow no-ops.
 
 ## Architecture
 

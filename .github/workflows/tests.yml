@@ -144,3 +144,5 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           tags: |
             ghcr.io/${{ steps.image.outputs.repo }}:${{ github.sha }}
+      - name: Smoke test image startup
+        run: util/smoke-test-image.sh "ghcr.io/${{ steps.image.outputs.repo }}:${{ github.sha }}"

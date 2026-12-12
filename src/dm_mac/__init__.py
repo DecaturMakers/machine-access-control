@@ -6,7 +6,8 @@ import logging
 import os
 import sys
 from asyncio import AbstractEventLoop
-from asyncio import get_event_loop
+from asyncio import new_event_loop
+from asyncio import set_event_loop
 from datetime import datetime
 from time import time
 from typing import Any
@@ -216,7 +217,10 @@ def main() -> None:
     else:
         set_log_info(logger)
     configure_log_format(logger, args.verbose)
-    loop: AbstractEventLoop = get_event_loop()
+    # Create the loop explicitly; asyncio.get_event_loop() raises
+    # RuntimeError on Python 3.14+ when no loop is set.
+    loop: AbstractEventLoop = new_event_loop()
+    set_event_loop(loop)
     loop.set_exception_handler(asyncio_exception_handler)
     app = create_app()
     token: str = os.environ.get("SLACK_APP_TOKEN", "").strip()
