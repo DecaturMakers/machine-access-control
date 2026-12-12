@@ -82,7 +82,19 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   domain: !secret domain_name
-  reboot_timeout: "1min"
+  # Never reboot from the WiFi component. Its reboot_timeout ignores the
+  # relay, so a WiFi drop during a session cut power to the tool
+  # mid-use. The liveness watchdog interval below handles reboots
+  # instead, and only when no relay is energized.
+  reboot_timeout: 0s
+  # ESP32 defaults to LIGHT, where the radio sleeps between beacons and
+  # misses frames on a marginal link. These units are mains powered.
+  power_save_mode: none
+  # Defaults to true. Below -49 dBm, ESPHome scans off-channel every 5
+  # minutes (up to 3 times per connection, reset on every reconnect),
+  # which adds loss on an already marginal link. MCUs are bolted to
+  # their machines and have nowhere better to roam to.
+  post_connect_roaming: false
   on_connect:
     then:
       - script.execute: post_to_mac
@@ -118,13 +130,18 @@ http_request:
   # also stops after `timeout` with no data (esphome#12480). In 2025.11.2,
   # a response that never arrived spun that loop forever and hung the
   # main loop (see dm-puppet docs/mac-hang-2026-12-02.md).
-  # `watchdog_timeout` does NOT give a ceiling here. ESPHome wraps each
-  # HTTP call in a WatchdogManager whose esp_task_wdt_reconfigure() calls
-  # also feed the task WDT, so the TWDT cannot fire during an HTTP call,
-  # even with CONFIG_ESP_TASK_WDT_PANIC=y. Whether to keep it is part of
-  # the pending fail-safe design.
+  #
+  # Do NOT set `watchdog_timeout`. ESPHome applies it to the task WDT
+  # (with panic) for the whole request: DNS lookup, TCP connect (up to
+  # `timeout`), sending the body, and the header wait (up to `timeout`
+  # again). On a slow but working link those add up past a short
+  # watchdog_timeout and the chip panics. On 2026-12-10 an 8 s value
+  # caused 169 of Resaw's 231 reboots in 12 hours. Each
+  # esp_task_wdt_reconfigure() call also feeds the task WDT, which hid
+  # real main-loop hangs from it. Without it, the 60 s task WDT
+  # configured under esp32: stays in force as the catastrophic-hang
+  # fallback.
   timeout: 5s
-  watchdog_timeout: 8s
 
 # Single source of truth for the POST to mac_url. mode: restart so a fresh
 # trigger preempts a stuck one rather than queuing. Drives the relay,
@@ -352,15 +369,28 @@ interval:
       - script.execute: post_to_mac
 
   # Application-level liveness watchdog. Reboots the ESP if heartbeats
-  # have stopped landing successfully — but only when no relay is
+  # have stopped landing successfully, but only when no relay is
   # energized, so an in-progress operation (e.g. a laser cut) is not
   # interrupted. While the relay is on and the link is stale, surface
   # the condition on the LCD instead of rebooting; the next watchdog
   # tick after the relay drops will then reboot cleanly.
   #
-  # 90 s threshold tolerates ~9 missed heartbeats and a typical
-  # mac-server cold-start. 120 s startup_delay keeps this from firing
-  # before the first successful POST has had a chance to land.
+  # How long "stale" must last before a reboot:
+  #
+  # - 90 s normally. That tolerates ~9 missed heartbeats and a typical
+  #   mac-server cold-start.
+  # - Backoff: each consecutive liveness reboot with no successful POST
+  #   in between raises it, 90 s -> 300 s -> 900 s (cap). A reboot does
+  #   not fix bad RF, and rebooting every 90 s only adds downtime and
+  #   Slack noise. The count lives in RTC memory, so it survives
+  #   software and watchdog resets but starts over on power-on; any
+  #   successful POST resets it.
+  # - At least 900 s while WiFi is disconnected. The WiFi component
+  #   keeps retrying on its own (wifi: reboot_timeout is 0s), so a
+  #   reboot only helps if the WiFi stack itself is wedged.
+  #
+  # 120 s startup_delay keeps this from firing before the first
+  # successful POST has had a chance to land.
   #
   # The ESP-IDF task watchdog (CONFIG_ESP_TASK_WDT_PANIC=y above) is
   # the catastrophic-hang fallback if the loop task itself is wedged
@@ -369,14 +399,43 @@ interval:
     startup_delay: 120s
     then:
       - lambda: |-
+          struct WdogRtc {
+            uint32_t magic;
+            uint32_t reboots;
+          };
+          static const uint32_t WDOG_MAGIC = 0x4d414357;  // "MACW"
+          static RTC_NOINIT_ATTR WdogRtc wdog_rtc;
+          static bool wdog_init = false;
+          if (!wdog_init) {
+            wdog_init = true;
+            if (wdog_rtc.magic != WDOG_MAGIC || esp_reset_reason() == ESP_RST_POWERON) {
+              wdog_rtc.magic = WDOG_MAGIC;
+              wdog_rtc.reboots = 0;
+            }
+          }
           uint32_t now = (uint32_t) id(uptime_sensor).state;
           uint32_t last = id(last_ok_post_uptime);
           uint32_t stale = (last == 0) ? now : (now - last);
+          if (last != 0 && stale <= 90) {
+            wdog_rtc.reboots = 0;
+          }
+          uint32_t threshold = 90;
+          if (wdog_rtc.reboots == 1) {
+            threshold = 300;
+          } else if (wdog_rtc.reboots >= 2) {
+            threshold = 900;
+          }
+          bool wifi_up = wifi::global_wifi_component->is_connected();
+          if (!wifi_up && threshold < 900) {
+            threshold = 900;
+          }
           bool relay_on = id(relay_output).state || id(relay2_output).state;
-          if (stale > 90 && !relay_on) {
+          if (stale > threshold && !relay_on) {
             ESP_LOGE("WDOG",
-                     "No successful POST in %us; relay off; rebooting",
-                     (unsigned) stale);
+                     "No successful POST in %us (limit %us, wifi %s, prior reboots %u); relay off; rebooting",
+                     (unsigned) stale, (unsigned) threshold, wifi_up ? "up" : "down",
+                     (unsigned) wdog_rtc.reboots);
+            wdog_rtc.reboots++;
             // App.reboot() (not safe_reboot) — by the time this fires
             // the device is by-definition unrecoverable, so we want an
             // unconditional esp_restart(). safe_reboot() runs every
