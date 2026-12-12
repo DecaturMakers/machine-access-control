@@ -123,6 +123,21 @@ globals:
     type: uint32_t
     restore_value: False
     initial_value: '0'
+  # Random ID for this boot, sent as "boot_id" in every POST to mac_url.
+  # The server uses it to tell a reboot (new boot_id) from a late,
+  # out-of-order duplicate POST (same boot_id, lower uptime), which it
+  # ignores. Empty until the first POST builds its body; see post_to_mac
+  # for how it is generated.
+  #
+  # The server must be running a version that accepts "boot_id" BEFORE a
+  # unit is flashed with this config. Older servers pass every body field
+  # to MachineState.update() as a keyword argument, so an unknown field
+  # raises TypeError and the POST gets HTTP 500, which counts as a POST
+  # failure here until the liveness watchdog reboots the unit.
+  - id: boot_id
+    type: std::string
+    restore_value: False
+    initial_value: '""'
 
 http_request:
   # `timeout` bounds the HTTP transport: connect, the wait for response
@@ -165,6 +180,21 @@ script:
             root["internal_temperature_c"] = id(internal_temperature_c).state;
             root["second_relay_state"] = id(relay2_output).state;
             root["reset_reason"] = id(reset_reason_sensor).state;
+            // Generate boot_id lazily, here, rather than in on_boot:
+            // esp_random() is only truly random once the RF subsystem
+            // (WiFi) is running, and without that its output may repeat
+            // across boots. A repeated ID would make the server ignore
+            // this boot's low-uptime POSTs as stale duplicates. WiFi has
+            // been started by the time any POST is built. micros() is
+            // mixed in as extra per-boot jitter.
+            if (id(boot_id).empty()) {
+              char buf[9];
+              snprintf(buf, sizeof(buf), "%08x",
+                       (unsigned) (esp_random() ^ (uint32_t) micros()));
+              id(boot_id) = buf;
+              ESP_LOGI("HTTP", "boot_id=%s", buf);
+            }
+            root["boot_id"] = id(boot_id);
           capture_response: true
           on_response:
             then:
@@ -379,12 +409,22 @@ interval:
   #
   # - 90 s normally. That tolerates ~9 missed heartbeats and a typical
   #   mac-server cold-start.
-  # - Backoff: each consecutive liveness reboot with no successful POST
-  #   in between raises it, 90 s -> 300 s -> 900 s (cap). A reboot does
-  #   not fix bad RF, and rebooting every 90 s only adds downtime and
-  #   Slack noise. The count lives in RTC memory, so it survives
-  #   software and watchdog resets but starts over on power-on; any
-  #   successful POST resets it.
+  # - Backoff: each liveness reboot raises it, 90 s -> 300 s -> 900 s
+  #   (cap). A reboot does not fix bad RF, and rebooting every 90 s only
+  #   adds downtime and Slack noise. The count lives in RTC memory, so
+  #   it survives software and watchdog resets but starts over on
+  #   power-on.
+  # - The count resets only after GOOD_RESET_SECS (600 s) of
+  #   continuously good POSTs: no tick in that time saw stale > 90 s.
+  #   The timer starts at the first tick that sees a fresh POST and
+  #   restarts whenever a tick sees stale > 90 s; before the first
+  #   successful POST of a boot, stale is the whole uptime, so the
+  #   timer cannot start. Resetting on the first successful POST, as
+  #   this used to, meant the backoff never escalated on a flapping
+  #   link: on 2026-12-12 Resaw's WiFi let frames through
+  #   intermittently, one POST landed after each boot, and the unit
+  #   rebooted at the 90 s limit every 4-5 min, 12 times in 2 hours
+  #   (e.g. last good POST at uptime 150, reboot ~110 s later).
   # - At least 900 s while WiFi is disconnected. The WiFi component
   #   keeps retrying on its own (wifi: reboot_timeout is 0s), so a
   #   reboot only helps if the WiFi stack itself is wedged.
@@ -416,7 +456,22 @@ interval:
           uint32_t now = (uint32_t) id(uptime_sensor).state;
           uint32_t last = id(last_ok_post_uptime);
           uint32_t stale = (last == 0) ? now : (now - last);
-          if (last != 0 && stale <= 90) {
+          // Sustained-good timer for resetting the backoff count. Plain
+          // statics (not RTC): every boot starts with no good streak.
+          static const uint32_t GOOD_RESET_SECS = 600;
+          static bool good_streak = false;
+          static uint32_t good_since = 0;
+          if (last == 0 || stale > 90) {
+            good_streak = false;
+          } else if (!good_streak) {
+            good_streak = true;
+            good_since = now;
+          }
+          if (good_streak && wdog_rtc.reboots != 0 &&
+              now - good_since >= GOOD_RESET_SECS) {
+            ESP_LOGI("WDOG",
+                     "POSTs good for %us; resetting reboot backoff (was %u)",
+                     (unsigned) (now - good_since), (unsigned) wdog_rtc.reboots);
             wdog_rtc.reboots = 0;
           }
           uint32_t threshold = 90;
