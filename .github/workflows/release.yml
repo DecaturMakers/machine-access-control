@@ -59,6 +59,15 @@ jobs:
         if: steps.version_check.outputs.should_release == 'true'
         id: image
         run: echo "repo=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Docker Build for smoke test
+        if: steps.version_check.outputs.should_release == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          load: true
+          tags: mac-smoke:release
+      - name: Smoke test image startup
+        if: steps.version_check.outputs.should_release == 'true'
+        run: util/smoke-test-image.sh mac-smoke:release
       - name: Docker Build and Push
         if: steps.version_check.outputs.should_release == 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

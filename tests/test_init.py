@@ -1,3 +1,4 @@
+import asyncio
 import io
 import json
 import logging
@@ -11,6 +12,7 @@ from typing import List
 from typing import Optional
 from typing import Tuple
 from unittest.mock import DEFAULT
+from unittest.mock import AsyncMock
 from unittest.mock import MagicMock
 from unittest.mock import call
 from unittest.mock import patch
@@ -44,7 +46,8 @@ class TestMain:
             set_log_debug=DEFAULT,
             set_log_info=DEFAULT,
             configure_log_format=DEFAULT,
-            get_event_loop=DEFAULT,
+            new_event_loop=DEFAULT,
+            set_event_loop=DEFAULT,
             SlackHandler=DEFAULT,
             AsyncSocketModeHandler=DEFAULT,
             logger=DEFAULT,
@@ -56,7 +59,7 @@ class TestMain:
             loop = MagicMock()
             app = MagicMock()
             handler = MagicMock()
-            mocks["get_event_loop"].return_value = loop
+            mocks["new_event_loop"].return_value = loop
             mocks["create_app"].return_value = app
             mocks["AsyncSocketModeHandler"].return_value = handler
             main()
@@ -79,6 +82,8 @@ class TestMain:
             call(slack_app, "app-token", loop=loop),
             call().start_async(),
         ]
+        assert mocks["new_event_loop"].call_args_list == [call()]
+        assert mocks["set_event_loop"].mock_calls == [call(loop)]
         assert loop.mock_calls == [
             call.set_exception_handler(asyncio_exception_handler),
             call.create_task(handler.start_async()),
@@ -93,7 +98,8 @@ class TestMain:
             set_log_debug=DEFAULT,
             set_log_info=DEFAULT,
             configure_log_format=DEFAULT,
-            get_event_loop=DEFAULT,
+            new_event_loop=DEFAULT,
+            set_event_loop=DEFAULT,
             SlackHandler=DEFAULT,
             AsyncSocketModeHandler=DEFAULT,
             logger=DEFAULT,
@@ -105,7 +111,7 @@ class TestMain:
             loop = MagicMock()
             app = MagicMock()
             handler = MagicMock()
-            mocks["get_event_loop"].return_value = loop
+            mocks["new_event_loop"].return_value = loop
             mocks["create_app"].return_value = app
             mocks["AsyncSocketModeHandler"].return_value = handler
             main()
@@ -121,9 +127,82 @@ class TestMain:
         ]
         assert mocks["SlackHandler"].mock_calls == []
         assert mocks["AsyncSocketModeHandler"].mock_calls == []
+        assert mocks["new_event_loop"].call_args_list == [call()]
+        assert mocks["set_event_loop"].mock_calls == [call(loop)]
         assert loop.mock_calls == [
             call.set_exception_handler(asyncio_exception_handler),
         ]
+
+
+class TestMainRealEventLoop:
+    """Run ``main()`` with the real asyncio loop functions (no loop mocks).
+
+    Regression test for the 0.17.0 startup crash: ``main()`` called
+    ``asyncio.get_event_loop()``, which raises ``RuntimeError`` on Python
+    3.14+ when no loop is set. Only ``create_app`` (so ``app.run`` does not
+    serve forever) and the Slack socket handler are mocked.
+    """
+
+    @pytest.fixture(autouse=True)
+    def no_current_loop(self) -> Generator[None, None, None]:
+        # Match a fresh process: no event loop set in this thread.
+        asyncio.set_event_loop(None)
+        yield
+        asyncio.set_event_loop(None)
+
+    @staticmethod
+    def _fake_run(seen: Dict[str, Any]) -> Any:
+        def run(loop: Any, **kwargs: Any) -> None:
+            seen["loop"] = loop
+            seen["current"] = asyncio.get_event_loop()
+            seen["handler"] = loop.get_exception_handler()
+            seen["kwargs"] = kwargs
+            # Let any scheduled tasks (Slack socket handler) run once.
+            loop.run_until_complete(asyncio.sleep(0))
+
+        return run
+
+    @patch("sys.argv", ["mac-server"])
+    @patch.dict("os.environ", {"SLACK_APP_TOKEN": ""})
+    def test_without_slack(self) -> None:
+        seen: Dict[str, Any] = {}
+        app = MagicMock()
+        app.run.side_effect = self._fake_run(seen)
+        with patch("dm_mac.create_app", return_value=app):
+            main()
+        loop = seen["loop"]
+        try:
+            assert isinstance(loop, asyncio.AbstractEventLoop)
+            assert seen["current"] is loop
+            assert seen["handler"] is asyncio_exception_handler
+            assert seen["kwargs"] == {"debug": False, "host": "0.0.0.0", "port": 5000}
+        finally:
+            loop.close()
+
+    @patch("sys.argv", ["mac-server"])
+    @patch.dict("os.environ", {"SLACK_APP_TOKEN": "app-token"})
+    def test_with_slack(self) -> None:
+        seen: Dict[str, Any] = {}
+        app = MagicMock()
+        app.run.side_effect = self._fake_run(seen)
+        handler = MagicMock()
+        handler.start_async = AsyncMock()
+        with patch.multiple(
+            "dm_mac",
+            create_app=MagicMock(return_value=app),
+            SlackHandler=DEFAULT,
+            AsyncSocketModeHandler=MagicMock(return_value=handler),
+        ) as mocks:
+            main()
+        loop = seen["loop"]
+        try:
+            assert isinstance(loop, asyncio.AbstractEventLoop)
+            assert seen["current"] is loop
+            assert seen["handler"] is asyncio_exception_handler
+            assert mocks["SlackHandler"].mock_calls[0] == call(app)
+            handler.start_async.assert_awaited_once()
+        finally:
+            loop.close()
 
 
 ExcInfo = Tuple[type[BaseException], BaseException, Optional[TracebackType]]
