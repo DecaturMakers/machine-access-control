@@ -581,6 +581,10 @@ class MachineState:
         #: reported by it; None if unknown (older firmware does not send it).
         #: See :meth:`update`.
         self.boot_id: Optional[str] = None
+        #: The boot ID the MCU reported before :attr:`boot_id`, i.e. for its
+        #: previous boot; None if unknown. An update carrying it was sent
+        #: before the last reboot and arrived late. See :meth:`update`.
+        self.previous_boot_id: Optional[str] = None
         #: Lifetime count of stale (late, out-of-order) updates that were
         #: ignored. See :meth:`update`.
         self.stale_updates: int = 0
@@ -665,6 +669,7 @@ class MachineState:
                     "reset_reason": self.reset_reason,
                     "reset_reason_pending": self.reset_reason_pending,
                     "boot_id": self.boot_id,
+                    "previous_boot_id": self.previous_boot_id,
                     "stale_updates": self.stale_updates,
                     "status_led_rgb": self.status_led_rgb,
                     "status_led_brightness": self.status_led_brightness,
@@ -1093,9 +1098,9 @@ class MachineState:
 
         ``boot_id`` is the MCU's optional, random per-boot ID. Reboots and
         stale updates are told apart by :meth:`_classify_update`. A stale
-        update (one the MCU sent earlier that arrived late) is not applied at
-        all: only :attr:`last_checkin` is updated, and the response carries
-        the current desired state.
+        update (one the MCU sent earlier that arrived late) is not applied:
+        only :attr:`last_checkin` is updated, and an Oops in it is honored.
+        The response carries the current desired state.
         """
         reason: Optional[str] = normalize_reset_reason(reset_reason)
         bid: Optional[str] = normalize_boot_id(boot_id)
@@ -1111,7 +1116,7 @@ class MachineState:
         with self._lock:
             rebooted: bool
             stale: bool
-            rebooted, stale = self._classify_update(uptime, bid)
+            rebooted, stale = self._classify_update(uptime, bid, rfid_value, oops)
             if stale:
                 self.stale_updates += 1
                 logger.warning(
@@ -1128,6 +1133,15 @@ class MachineState:
                 # The MCU did talk to us, so this counts as a checkin; it is
                 # not a meaningful update, so last_update is left alone.
                 self.last_checkin = time()
+                if oops:
+                    # Oops is an edge event (the button-press POST can arrive
+                    # late, after a later interval POST) and only moves the
+                    # machine toward safe, so honor it; apply nothing else.
+                    logger.warning(
+                        "Honoring Oops from stale update from machine %s",
+                        self.machine.name,
+                    )
+                    await self._handle_oops(users)
         if stale:
             await self.save_cache()
             return self.machine_response
@@ -1135,6 +1149,8 @@ class MachineState:
             if amps is not None:
                 self.current_amps = amps
             prior_boot_id: Optional[str] = self.boot_id
+            if prior_boot_id is not None and bid != prior_boot_id:
+                self.previous_boot_id = prior_boot_id
             # Always overwrite, even with None: older firmware has no boot ID.
             self.boot_id = bid
             if rebooted and uptime is not None and uptime < self.uptime:
@@ -1237,20 +1253,40 @@ class MachineState:
         return self.machine_response
 
     def _classify_update(
-        self, uptime: Optional[float], boot_id: Optional[str]
+        self,
+        uptime: Optional[float],
+        boot_id: Optional[str],
+        rfid_value: Optional[str],
+        oops: bool,
     ) -> Tuple[bool, bool]:
         """Decide whether an update reveals a reboot or is stale.
 
-        Returns ``(rebooted, stale)``; at most one is True.
+        Returns ``(rebooted, stale)``; at most one is True. ``rfid_value`` is
+        the update's normalized (padded, or None) RFID value.
 
-        If both the update and the stored state have a boot ID, a different
-        ID means the MCU rebooted (whatever its uptime), and the same ID with
-        a lower uptime means the update is stale. Otherwise a lower uptime
-        means a reboot only if the drop exceeds
+        With a boot ID in the update:
+
+        * equal to :attr:`previous_boot_id` (and not :attr:`boot_id`), the
+          update was sent before the last reboot and is stale;
+        * if :attr:`boot_id` is also known, a different ID means the MCU
+          rebooted (whatever its uptime), and the same ID with a lower uptime
+          means the update is stale.
+
+        Otherwise a lower uptime means a reboot if the drop exceeds
         :data:`STALE_UPDATE_WINDOW_SEC` or the new uptime is below
-        :data:`FRESH_BOOT_UPTIME_SEC`, and a stale update otherwise.
+        :data:`FRESH_BOOT_UPTIME_SEC`. A smaller drop is only treated as
+        stale if the update's RFID value matches the stored one and the Oops
+        button is not pressed; if not, it is handled as a reboot, so that a
+        real reboot whose first successful update came late cannot keep an
+        old session (and the relay) going.
         """
         went_down: bool = uptime is not None and uptime < self.uptime
+        if (
+            boot_id is not None
+            and boot_id != self.boot_id
+            and boot_id == self.previous_boot_id
+        ):
+            return False, True
         if boot_id is not None and self.boot_id is not None:
             if boot_id != self.boot_id:
                 return True, False
@@ -1262,6 +1298,8 @@ class MachineState:
             self.uptime - uptime > STALE_UPDATE_WINDOW_SEC
             or uptime < FRESH_BOOT_UPTIME_SEC
         ):
+            return True, False
+        if rfid_value != self.rfid_value or oops:
             return True, False
         return False, True
 

@@ -96,7 +96,10 @@ the MCU has rebooted (see :ref:`http-api.stale-updates`):
 
 * a ``WARNING`` log line from ``dm_mac.models.machine``: ``Uptime of 3.5 is
   less than last uptime of 1000.0; machine control unit has rebooted (reset
-  reason: Reset due to task watchdog)``
+  reason: Reset due to task watchdog)``, or, for a reboot detected by a boot
+  ID change without a lower uptime, ``Boot ID changed from 1a2b3c4d to
+  deadbeef (uptime 119.0, last uptime 93.0); machine control unit has
+  rebooted (reset reason: Reset due to task watchdog)``
 * a ``WARNING`` log line from the ``AUTH`` logger: ``Machine hammer rebooted
   (reset reason: Reset due to task watchdog); resetting relay and RFID state``
 * a message in the Slack control channel, if Slack is configured (see
@@ -135,31 +138,39 @@ update after a reboot.
 (string): a random ID the MCU generates once per boot (for example the hex of
 a random 32-bit value). Blank or non-string values count as missing; values
 longer than 64 characters are truncated. The server stores the latest value
-for each machine.
+for each machine, and the one before it (the previous boot's).
 
+* An update carrying the **previous** boot's ID was sent before the last
+  reboot and is stale.
 * If the update and the stored state both have a boot ID, a **different** ID
   means the MCU rebooted, whatever its uptime; the **same** ID with a lower
-  uptime means the update is stale.
+  uptime means the update is stale, whatever its RFID value.
 * Otherwise (older firmware, or the first update carrying a boot ID), a lower
-  uptime means a reboot only if it is more than ``STALE_UPDATE_WINDOW_SEC``
-  (120) seconds lower than the stored uptime, or below
-  ``FRESH_BOOT_UPTIME_SEC`` (60) seconds. A smaller drop is a stale update.
-  These thresholds come from production data: late updates were 13-47 s
-  behind with uptimes of at least 127 s, while real reboots looked like
-  1728 → 183 and 250 → 2.
+  uptime means a reboot if it is more than ``STALE_UPDATE_WINDOW_SEC`` (120)
+  seconds lower than the stored uptime, or below ``FRESH_BOOT_UPTIME_SEC``
+  (60) seconds. A smaller drop is a stale update only if the update's RFID
+  value matches the stored one and the Oops button is not pressed; otherwise
+  it is handled as a reboot, so that a real reboot whose first successful
+  POST came late cannot keep the old session and relay going. These
+  thresholds come from production data: late updates were 13-47 s behind with
+  uptimes of at least 127 s, while real reboots looked like 1728 → 183 and
+  250 → 2.
 
-A stale update is not applied at all: none of its values (RFID, Oops, uptime,
-WiFi, amps, reset reason, boot ID) are used and no reboot is handled. Only the
-machine's ``last_checkin`` time is updated. The server logs a ``WARNING``
+A stale update is not applied, with one exception: if its Oops button is
+pressed, the machine is Oopsed as usual (the button-press POST can arrive
+late, and Oops only moves the machine toward safe). None of its other values
+(RFID, uptime, WiFi, amps, reset reason, boot ID) are used and no reboot is
+handled. The machine's ``last_checkin`` time is updated. The server logs a ``WARNING``
 (``Ignoring stale update from machine hammer: uptime of 1156.0 is less than
 last uptime of 1203.0 ...``), increments the ``mac_stale_updates_total``
 Prometheus counter, and answers with HTTP 200 and the machine's current
 desired state.
 
-Without a boot ID, two cases cannot be told apart from a stale update: a unit
-that reboots and makes its first successful POST more than 60 s after boot,
-within 120 s of uptime of its last stored update, and a stored uptime that
-was itself from a stale update. Firmware that sends ``boot_id`` detects both.
+Without a boot ID, two kinds of reboot can go undetected: one whose first
+successful POST comes more than 60 s after boot, within 120 s of uptime below
+the last stored update, *and* with the same card still in the reader (the
+session then correctly continues); and one where the stored uptime was itself
+from a stale update. Firmware that sends ``boot_id`` detects both.
 
 Deploy a server version that accepts ``boot_id`` before flashing any unit with
 firmware that sends it (see the warning above).

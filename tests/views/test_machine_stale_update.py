@@ -19,6 +19,7 @@ from quart.typing import TestClientProtocol
 
 from dm_mac.models.machine import Machine
 from dm_mac.models.machine import MachineState
+from dm_mac.models.users import User
 from dm_mac.slack_handler import SlackHandler
 
 from .quart_test_helpers import app_and_client
@@ -36,6 +37,16 @@ LOGGED_IN_RESPONSE: Dict[str, Any] = {
     "display": "Welcome,\nPKenneth",
     "oops_led": False,
     "status_led_rgb": [0.0, 1.0, 0.0],
+    "status_led_brightness": MachineState.STATUS_LED_BRIGHTNESS,
+    "second_relay": False,
+}
+
+#: Response for an Oopsed machine.
+OOPS_RESPONSE: Dict[str, Any] = {
+    "relay": False,
+    "display": MachineState.OOPS_DISPLAY_TEXT,
+    "oops_led": True,
+    "status_led_rgb": [1.0, 0.0, 0.0],
     "status_led_brightness": MachineState.STATUS_LED_BRIGHTNESS,
     "second_relay": False,
 }
@@ -204,7 +215,7 @@ class TestStaleWithoutBootId:
         """
         _, client, m, slack = setup(tmp_path, stored)
         with caplog.at_level(logging.WARNING):
-            response: Response = await post(client, late)
+            response: Response = await post(client, late, rfid_value=FOB)
         assert response.status_code == 200
         assert await response.json == LOGGED_IN_RESPONSE
         assert slack.mock_calls == []
@@ -222,28 +233,60 @@ class TestStaleWithoutBootId:
         ]
         assert not [r for r in caplog.records if r.name == "AUTH"]
 
-    async def test_stale_oops_not_applied(self, tmp_path: Path) -> None:
-        """A late update with the oops button pressed does not Oops."""
+    async def test_heuristic_stale_with_oops_is_reboot_and_oops(
+        self, tmp_path: Path
+    ) -> None:
+        """By uptime alone, an update with Oops pressed is never stale."""
         _, client, m, slack = setup(tmp_path, 1203.0)
         response: Response = await post(client, 1156.0, rfid_value=FOB, oops=True)
         assert response.status_code == 200
-        assert await response.json == LOGGED_IN_RESPONSE
-        assert slack.mock_calls == []
-        assert_unchanged_session(m, 1203.0)
+        assert await response.json == OOPS_RESPONSE
+        assert slack.mock_calls[0] == call.admin_log(
+            "Machine hammer has rebooted (reset reason: Reset due to task watchdog)."
+        )
+        ms: MachineState = stored_state(m)
+        assert ms.is_oopsed is True
+        assert ms.relay_desired_state is False
+        assert ms.current_user is None
+        assert ms.uptime == 1156.0
+        assert ms.stale_updates == 0
 
-    async def test_stale_other_fob_not_applied(self, tmp_path: Path) -> None:
-        """A late update with a different fob does not switch users."""
-        _, client, m, slack = setup(tmp_path, 1203.0)
-        response: Response = await post(client, 1156.0, rfid_value="8114346998")
+    @pytest.mark.parametrize("rfid_value", ["", "8114346998"])
+    async def test_heuristic_stale_with_other_rfid_is_reboot(
+        self, tmp_path: Path, rfid_value: str
+    ) -> None:
+        """A small uptime drop with a different or no fob is a reboot.
+
+        A real reboot whose first successful POST came late (uptime >= 60 s,
+        within the stale window) must not keep the old session going.
+        """
+        app, client, m, slack = setup(tmp_path, 1203.0)
+        old_user: User = app.config["USERS"].users_by_fob[FOB]
+        response: Response = await post(client, 1156.0, rfid_value=rfid_value)
         assert response.status_code == 200
-        assert await response.json == LOGGED_IN_RESPONSE
-        assert slack.mock_calls == []
-        assert_unchanged_session(m, 1203.0)
+        assert slack.mock_calls[0] == call.admin_log(
+            "Machine hammer has rebooted (reset reason: Reset due to task watchdog)."
+        )
+        ms: MachineState = stored_state(m)
+        assert ms.uptime == 1156.0
+        assert ms.stale_updates == 0
+        if rfid_value == "":
+            assert await response.json == IDLE_RESPONSE
+            assert ms.current_user is None
+            assert ms.relay_desired_state is False
+            assert ms.rfid_value is None
+        else:
+            # The old session is over; the other fob is handled as a new
+            # insert (whatever that user is authorized for).
+            assert ms.rfid_value == rfid_value
+            assert ms.current_user is None or (
+                ms.current_user.account_id != old_user.account_id
+            )
 
     async def test_following_fresh_update_applies(self, tmp_path: Path) -> None:
         """After a stale update, the next in-order update applies normally."""
         _, client, m, slack = setup(tmp_path, 1203.0)
-        await post(client, 1156.0)
+        await post(client, 1156.0, rfid_value=FOB)
         response: Response = await post(client, 1213.0, rfid_value=FOB)
         assert response.status_code == 200
         assert await response.json == LOGGED_IN_RESPONSE
@@ -299,6 +342,90 @@ class TestBootId:
         assert slack.mock_calls == []
         assert_unchanged_session(m, 1728.0, "1a2b3c4d")
 
+    @pytest.mark.parametrize("rfid_value", ["", FOB, "8114346998"])
+    async def test_same_boot_id_stale_ignores_rfid(
+        self, tmp_path: Path, rfid_value: str
+    ) -> None:
+        """With a matching boot ID the stale verdict does not depend on RFID."""
+        _, client, m, slack = setup(tmp_path, 1203.0, "1a2b3c4d")
+        response: Response = await post(
+            client, 1156.0, "1a2b3c4d", rfid_value=rfid_value
+        )
+        assert response.status_code == 200
+        assert await response.json == LOGGED_IN_RESPONSE
+        assert slack.mock_calls == []
+        assert_unchanged_session(m, 1203.0, "1a2b3c4d")
+
+    async def test_stale_oops_is_honored(self, tmp_path: Path) -> None:
+        """A stale update (same boot ID) with Oops pressed still Oopses.
+
+        Oops is an edge event whose POST can arrive late; nothing else from
+        the stale update is applied.
+        """
+        _, client, m, slack = setup(tmp_path, 1203.0, "1a2b3c4d")
+        response: Response = await post(
+            client, 1156.0, "1a2b3c4d", rfid_value=FOB, oops=True
+        )
+        assert response.status_code == 200
+        assert await response.json == OOPS_RESPONSE
+        assert "has rebooted" not in str(slack.mock_calls)
+        assert slack.log_oops.await_count == 1
+        ms: MachineState = stored_state(m)
+        assert ms.is_oopsed is True
+        assert ms.relay_desired_state is False
+        assert ms.current_user is None
+        assert ms.uptime == 1203.0
+        assert ms.boot_id == "1a2b3c4d"
+        assert ms.wifi_signal_db == -60
+        assert ms.current_amps == 7.5
+        assert ms.reset_reason == "Reset due to power-on event"
+        assert ms.last_checkin == NOW
+        assert ms.stale_updates == 1
+
+    async def test_reboot_records_previous_boot_id(self, tmp_path: Path) -> None:
+        """A boot ID change stores the old ID as the previous boot's."""
+        _, client, m, _ = setup(tmp_path, 1203.0, "1a2b3c4d")
+        await post(client, 3.0, "deadbeef")
+        ms: MachineState = stored_state(m)
+        assert ms.boot_id == "deadbeef"
+        assert ms.previous_boot_id == "1a2b3c4d"
+
+    async def test_late_update_from_previous_boot_is_stale(
+        self, tmp_path: Path
+    ) -> None:
+        """An update with the previous boot's ID, arriving after the reboot.
+
+        It must not be taken as another reboot, nor revert the boot ID or
+        uptime.
+        """
+        app, client, m, slack = setup(tmp_path, 30.0, "deadbeef")
+        m.state.previous_boot_id = "1a2b3c4d"
+        response: Response = await post(client, 1250.0, "1a2b3c4d", rfid_value="")
+        assert response.status_code == 200
+        assert await response.json == LOGGED_IN_RESPONSE
+        assert slack.mock_calls == []
+        ms: MachineState = assert_unchanged_session(m, 30.0, "deadbeef")
+        assert ms.previous_boot_id == "1a2b3c4d"
+
+    async def test_late_oops_from_previous_boot_is_honored(
+        self, tmp_path: Path
+    ) -> None:
+        """An Oops from the previous boot, arriving late, still Oopses."""
+        _, client, m, slack = setup(tmp_path, 30.0, "deadbeef")
+        m.state.previous_boot_id = "1a2b3c4d"
+        response: Response = await post(
+            client, 1250.0, "1a2b3c4d", rfid_value=FOB, oops=True
+        )
+        assert response.status_code == 200
+        assert await response.json == OOPS_RESPONSE
+        assert "has rebooted" not in str(slack.mock_calls)
+        ms: MachineState = stored_state(m)
+        assert ms.is_oopsed is True
+        assert ms.relay_desired_state is False
+        assert ms.uptime == 30.0
+        assert ms.boot_id == "deadbeef"
+        assert ms.stale_updates == 1
+
     async def test_same_boot_id_higher_uptime_applies(self, tmp_path: Path) -> None:
         """Same boot ID with a higher uptime is a normal update."""
         _, client, m, slack = setup(tmp_path, 1728.0, "1a2b3c4d")
@@ -317,7 +444,7 @@ class TestBootId:
     ) -> None:
         """Without a boot ID on both sides, uptime decides: this one is stale."""
         _, client, m, slack = setup(tmp_path, 1203.0, stored_boot_id)
-        response: Response = await post(client, 1156.0, sent_boot_id)
+        response: Response = await post(client, 1156.0, sent_boot_id, rfid_value=FOB)
         assert response.status_code == 200
         assert await response.json == LOGGED_IN_RESPONSE
         assert slack.mock_calls == []
