@@ -4476,14 +4476,14 @@ files = [
 
 [[package]]
 name = "slack-bolt"
-version = "1.31.0"
+version = "1.31.1"
 description = "The Bolt Framework for Python"
 optional = false
 python-versions = ">=3.7"
 groups = ["main"]
 files = [
-    {file = "slack_bolt-1.31.0-py2.py3-none-any.whl", hash = "sha256:9bfe1bd5891da51553e1cbadfb5737e85dec8d578566052949f8a120affc018a"},
-    {file = "slack_bolt-1.31.0.tar.gz", hash = "sha256:96ed3ecaaf5b1ef7691374b2751740af0c78e8676e1999f0e3acd3b3fd90da19"},
+    {file = "slack_bolt-1.31.1-py2.py3-none-any.whl", hash = "sha256:7baea96815c356a0b0d0d2515e1b9a47ef581af2d5405601700ac68ccc4b0a3e"},
+    {file = "slack_bolt-1.31.1.tar.gz", hash = "sha256:2949240d2bf17a6f4570d9d09146dc41244a0f895eb24d542ce21935d979fc47"},
 ]
 
 [package.dependencies]
