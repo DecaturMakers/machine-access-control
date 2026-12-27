@@ -1,0 +1,563 @@
+# This config expects the following hardware:
+#
+# - pcf8574 16x2 I2C character LCD connected with SDA on GPIO22 and SCL on GPIO23
+# - wiegand RFID reader connected with d0 on GPIO16, d1 on GPIO4, and card present on GPIO18
+# - oops button connected between GPIO32 and ground, no external resistors (internal pullup)
+# - oops button LED connected directly to GPIO5
+# - output relay on GPIO33
+# - second output relay on GPIO14 (V1 connector pin 6); optional, driven from server's `second_relay` response field
+# - neopixel (clockless / 1-wire) output on GPIO27
+#
+# And the following secrets in ESPHome's secrets.yaml:
+#
+# - ota_password - password for OTA updates
+# - wifi_ssid
+# - wifi_password
+# - domain_name
+# - mac_url - the full URL to the /api/machine/update endpoint of the machine-access-control server
+#
+# And the following substitutions:
+#
+# - machine_name - the machine name as configured in MAC and also the ESPHome device name; note these MUST match
+#
+substitutions:
+  machine_name: "esp32test"
+
+esphome:
+  name: ${machine_name}
+  friendly_name: ${machine_name}
+
+esp32:
+  board: esp32dev
+  # Task WDT timeout. Set it here, not only through sdkconfig_options:
+  # when http_request: has no watchdog_timeout, ESPHome arms one itself,
+  # at the larger of 3 * http timeout + 1 s and this value. This option
+  # defaults to 5 s, so without it every request would run under a 16 s
+  # panic watchdog instead of the 60 s one. See http_request: below.
+  watchdog_timeout: 60s
+  framework:
+    type: esp-idf
+    # Three layered hardware/runtime watchdogs:
+    #
+    # 1. Task WDT (watchdog_timeout above, and
+    #    CONFIG_ESP_TASK_WDT_*): catastrophic-hang fallback
+    #    for the loop task. The 60 s timeout is intentionally generous
+    #    so this does NOT interrupt an in-progress operation (e.g. a
+    #    laser cut) when the application-level liveness watchdog
+    #    (interval below) can recover; this only fires when the loop
+    #    task itself is so wedged that no software watchdog can run.
+    #
+    # 2. Interrupt WDT (CONFIG_ESP_INT_WDT*): fires if interrupts are
+    #    disabled (a critical section is held) for longer than the
+    #    timeout. Catches loop blocks that would otherwise mask the
+    #    task WDT, because the task WDT cannot itself fire from inside
+    #    a critical section.
+    #
+    # 3. Bootloader/RTC WDT (CONFIG_BOOTLOADER_WDT_*): a hardware timer
+    #    in the RTC domain that resets the chip if the 2nd-stage
+    #    bootloader or early app startup hangs. It covers boot only:
+    #    with CONFIG_BOOTLOADER_WDT_DISABLE_IN_USER_CODE unset (the
+    #    default), ESP-IDF disables it before app_main(), so it gives
+    #    no protection at runtime.
+    sdkconfig_options:
+      CONFIG_ESP_TASK_WDT_EN: y
+      CONFIG_ESP_TASK_WDT_INIT: y
+      CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0: y
+      CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1: y
+      CONFIG_ESP_TASK_WDT_PANIC: y
+      CONFIG_ESP_INT_WDT: y
+      CONFIG_ESP_INT_WDT_TIMEOUT_MS: "300"
+      CONFIG_BOOTLOADER_WDT_ENABLE: y
+      CONFIG_BOOTLOADER_WDT_TIME_MS: "9000"
+
+# Enable logging
+logger:
+  level: DEBUG
+
+api:
+  # don't reboot just because ESPHome isn't connected
+  reboot_timeout: 0s
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  password: !secret ota_password
+  platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  domain: !secret domain_name
+  # Never reboot from the WiFi component. Its reboot_timeout ignores the
+  # relay, so a WiFi drop during a session cut power to the tool
+  # mid-use. The liveness watchdog interval below handles reboots
+  # instead, and only when no relay is energized.
+  reboot_timeout: 0s
+  # ESP32 defaults to LIGHT, where the radio sleeps between beacons and
+  # misses frames on a marginal link. These units are mains powered.
+  power_save_mode: none
+  # Defaults to true. Below -49 dBm, ESPHome scans off-channel every 5
+  # minutes (up to 3 times per connection, reset on every reconnect),
+  # which adds loss on an already marginal link. MCUs are bolted to
+  # their machines and have nowhere better to roam to.
+  post_connect_roaming: false
+  on_connect:
+    then:
+      - script.execute: post_to_mac
+
+globals:
+  - id: display_content
+    type: std::string
+    restore_value: False
+    max_restore_data_length: 34
+    initial_value: '"Connecting to\nWiFi"'
+  - id: rfid_tag
+    type: std::string
+    restore_value: False
+    max_restore_data_length: 34
+    initial_value: '""'
+  # Uptime seconds at which the most recent POST to mac_url returned 200
+  # (and was successfully parsed). Used by the liveness watchdog below.
+  - id: last_ok_post_uptime
+    type: uint32_t
+    restore_value: False
+    initial_value: '0'
+  # Count of consecutive failed POSTs since the last success. Used to
+  # surface persistent server-side problems on the LCD/log without
+  # rebooting the device while a relay is energized.
+  - id: consecutive_post_failures
+    type: uint32_t
+    restore_value: False
+    initial_value: '0'
+  # Random ID for this boot, sent as "boot_id" in every POST to mac_url.
+  # The server uses it to tell a reboot (new boot_id) from a late,
+  # out-of-order duplicate POST (same boot_id, lower uptime), which it
+  # ignores. Empty until the first POST builds its body; see post_to_mac
+  # for how it is generated.
+  #
+  # The server must be running a version that accepts "boot_id" BEFORE a
+  # unit is flashed with this config. Older servers pass every body field
+  # to MachineState.update() as a keyword argument, so an unknown field
+  # raises TypeError and the POST gets HTTP 500, which counts as a POST
+  # failure here until the liveness watchdog reboots the unit.
+  - id: boot_id
+    type: std::string
+    restore_value: False
+    initial_value: '""'
+
+  # An Oops press that no successful POST has carried yet, and whether the
+  # POST being sent carries one. See post_to_mac.
+  - id: oops_pending
+    type: bool
+    restore_value: False
+    initial_value: 'false'
+  - id: oops_in_post
+    type: bool
+    restore_value: False
+    initial_value: 'false'
+
+http_request:
+  # Since ESPHome 2026.11 (esphome#21486) a request from an action no
+  # longer blocks the main loop, except for the DNS lookup and TCP connect,
+  # and for the rest of the response headers once they start to arrive (each
+  # normally up to `timeout`). Sending the body, the wait for a response and
+  # the body read are polled from the http_request component's loop(), and
+  # each gives up after `timeout` without progress. Buttons, the card
+  # reader, the display and the intervals below keep running meanwhile, so
+  # another trigger can arrive while a request is in flight; see
+  # post_to_mac.
+  #
+  # Do NOT set a short `watchdog_timeout`. ESPHome applies it to the task
+  # WDT (with panic) during the blocking parts of a request. On 2026-12-10
+  # an 8 s value caused 169 of Resaw's 231 reboots in 12 hours. Leaving it
+  # unset does not turn it off: ESPHome then derives one, which is 60 s
+  # here because of esp32: watchdog_timeout.
+  timeout: 5s
+
+# Single source of truth for the POST to mac_url. Drives the relay,
+# display, oops LED, status LED, and second relay from the JSON response.
+# Tracks success/failure for the liveness watchdog interval below.
+#
+# mode: restart, so a card or button event is sent at once, with current
+# state, and a response to an older request can never overwrite the outputs.
+# Since ESPHome 2026.11 a restart really cancels a request in flight, and
+# neither on_response nor on_error runs for it. The server may or may not
+# have received it, and may receive it after the request that replaced it.
+# Hence:
+#
+# - Only events (card, button, WiFi connect) restart it, and a repeated
+#   card removal does not (see card_present). The heartbeat
+#   interval skips its turn while a request is in flight; otherwise a
+#   request that needs more than 10 s on a bad link could never finish.
+# - A press of the Oops button is held in oops_pending until a request that
+#   carried it succeeds. Otherwise pulling the card right after pressing
+#   Oops could cancel the only request that reported the press before it
+#   got through. The server may see one press more than once.
+# - "uptime" is read when the request is built, not from uptime_sensor,
+#   which only updates every 5 s. The server ignores a late, out-of-order
+#   request only if its uptime is lower than the last one it saw.
+script:
+  - id: post_to_mac
+    mode: restart
+    then:
+      - http_request.post:
+          url: !secret mac_url
+          request_headers:
+            Content-Type: application/json
+          json: |-
+            root["machine_name"] = App.get_name().c_str();
+            id(oops_in_post) = id(oops_button).state || id(oops_pending);
+            root["oops"] = id(oops_in_post);
+            root["rfid_value"] = id(rfid_tag);
+            root["uptime"] = millis_64() / 1000.0;
+            root["wifi_signal_db"] = id(wifi_signal_db).state;
+            root["wifi_signal_percent"] = id(wifi_signal_percent).state;
+            root["internal_temperature_c"] = id(internal_temperature_c).state;
+            root["second_relay_state"] = id(relay2_output).state;
+            root["reset_reason"] = id(reset_reason_sensor).state;
+            // Generate boot_id lazily, here, rather than in on_boot:
+            // esp_random() is only truly random once the RF subsystem
+            // (WiFi) is running, and without that its output may repeat
+            // across boots. A repeated ID would make the server ignore
+            // this boot's low-uptime POSTs as stale duplicates. WiFi has
+            // been started by the time any POST is built. micros() is
+            // mixed in as extra per-boot jitter.
+            if (id(boot_id).empty()) {
+              char buf[9];
+              snprintf(buf, sizeof(buf), "%08x",
+                       (unsigned) (esp_random() ^ (uint32_t) micros()));
+              id(boot_id) = buf;
+              ESP_LOGI("HTTP", "boot_id=%s", buf);
+            }
+            root["boot_id"] = id(boot_id);
+          capture_response: true
+          on_response:
+            then:
+              - lambda: |-
+                  if (response->status_code >= 200 && response->status_code < 300) {
+                    bool parse_ok = json::parse_json(body, [](JsonObject root) -> bool {
+                        if ( root["relay"]) {
+                          ESP_LOGI("RELAY", "Turn relay on");
+                          id(relay_output).turn_on();
+                        } else {
+                          ESP_LOGI("RELAY", "Turn relay off");
+                          id(relay_output).turn_off();
+                        }
+                        std::string dcontent = root["display"];
+                        id(display_content) = dcontent;
+                        id(my_display).print(dcontent);
+                        if ( root["oops_led"]) {
+                          ESP_LOGI("OOPS", "Turn oops LED on");
+                          id(oops_led).turn_on();
+                        } else {
+                          ESP_LOGI("OOPS", "Turn oops LED off");
+                          id(oops_led).turn_off();
+                        }
+                        auto call = id(status_led).turn_on();
+                        float brightness = root["status_led_brightness"];
+                        call.set_brightness(brightness);
+                        call.set_rgb(root["status_led_rgb"][0], root["status_led_rgb"][1], root["status_led_rgb"][2]);
+                        call.perform();
+                        bool sr_state = root["second_relay"] | false;
+                        if ( sr_state) {
+                          ESP_LOGI("RELAY2", "Turn second relay on");
+                          id(relay2_output).turn_on();
+                        } else {
+                          ESP_LOGI("RELAY2", "Turn second relay off");
+                          id(relay2_output).turn_off();
+                        }
+                        return true;
+                    });
+                    if (parse_ok) {
+                      if (id(oops_in_post)) {
+                        id(oops_pending) = false;
+                      }
+                      id(last_ok_post_uptime) = (uint32_t) id(uptime_sensor).state;
+                      id(consecutive_post_failures) = 0;
+                    } else {
+                      id(consecutive_post_failures) += 1;
+                      ESP_LOGW("HTTP",
+                               "2xx but JSON parse failed; consec=%u",
+                               (unsigned) id(consecutive_post_failures));
+                    }
+                  } else {
+                    id(consecutive_post_failures) += 1;
+                    ESP_LOGW("HTTP", "Non-2xx response %d; consec=%u",
+                             response->status_code, (unsigned) id(consecutive_post_failures));
+                  }
+          on_error:
+            then:
+              - lambda: |-
+                  id(consecutive_post_failures) += 1;
+                  ESP_LOGW("HTTP", "POST failed (network/timeout); consec=%u",
+                           (unsigned) id(consecutive_post_failures));
+
+i2c:
+  sda: GPIO22
+  scl: GPIO23
+  frequency: 400kHz
+
+sensor:
+  - platform: uptime
+    name: Uptime
+    id: uptime_sensor
+    update_interval: 5s
+  - platform: wifi_signal # Reports the WiFi signal strength/RSSI in dB
+    name: "WiFi Signal dB"
+    id: wifi_signal_db
+    update_interval: 15s
+    entity_category: "diagnostic"
+  - platform: copy # Reports the WiFi signal strength in %
+    source_id: wifi_signal_db
+    name: "WiFi Signal Percent"
+    id: wifi_signal_percent
+    filters:
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    unit_of_measurement: "Signal %"
+    entity_category: "diagnostic"
+    device_class: ""
+  - platform: internal_temperature
+    name: "esp32_internal_temperature"
+    id: internal_temperature_c
+
+binary_sensor:
+  - platform: gpio
+    pin: GPIO18
+    name: "Card Present"
+    id: card_present
+    on_release:
+      then:
+        - lambda: ESP_LOGI("TAG", "RFID tag removed");
+        - lambda: |-
+            const bool had_tag = !id(rfid_tag).empty();
+            id(rfid_tag) = "";
+            id(display_content) = "Please insert\naccess card";
+            id(my_display).print("Please insert\naccess card");
+            // If the tag was already cleared, the POST in flight already
+            // reports "no card". Restarting it on every bounce of a loose
+            // card contact would keep cancelling it, so its response
+            // could never switch the relay off.
+            if (!had_tag && id(post_to_mac).is_running()) {
+              return;
+            }
+            id(post_to_mac).execute();
+
+  - platform: gpio
+    pin:
+      number: GPIO32
+      mode:
+        input: True
+        pullup: True
+    name: "oops"
+    id: oops_button
+    filters:
+      - delayed_on: 10ms
+    on_press:
+      then:
+        - lambda: ESP_LOGI("OOPS", "Oops button pressed");
+        - lambda: |-
+            id(oops_pending) = true;
+            id(display_content) = "OOPS!";
+            id(my_display).print("OOPS!");
+        - script.execute: post_to_mac
+
+# Report why the chip last reset (e.g. "Reset due to task watchdog",
+# "Software reset via esp_restart", "Reset due to power-on event"), so
+# after an incident we can tell how a unit came back. It is a diagnostic
+# entity in the ESPHome API and is also sent as "reset_reason" in every
+# POST to mac_url (see post_to_mac); the server logs it and includes it
+# in the Slack message when it detects that this unit has rebooted.
+#
+# The debug component publishes this sensor once setup has finished, so
+# the first POST after boot (wifi on_connect) can go out with an empty
+# string. The server treats that as unknown and reports the reason when
+# a later POST carries it.
+#
+# The server must be running a version that accepts "reset_reason"
+# (machine-access-control 0.16.0 or later) BEFORE a unit is flashed with this
+# config. Older servers answer every POST that has the field with HTTP
+# 500, which counts as a POST failure here until the liveness watchdog
+# reboots the unit.
+debug:
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: "Reset Reason"
+      id: reset_reason_sensor
+
+button:
+  - platform: restart
+    name: "Reboot ESP"
+
+output:
+  - platform: gpio
+    pin: GPIO33
+    id: relay_output_pin
+  - platform: gpio
+    pin: GPIO14
+    id: relay2_output_pin
+  - platform: gpio
+    pin: GPIO5
+    id: oops_led
+
+switch:
+  - platform: output
+    output: relay_output_pin
+    id: relay_output
+  - platform: output
+    output: relay2_output_pin
+    id: relay2_output
+
+light:
+  - platform: esp32_rmt_led_strip
+    channel_colors: RGB
+    pin: GPIO27
+    num_leds: 1
+    chipset: ws2812
+    name: "StatusLED"
+    id: status_led
+
+wiegand:
+  - id: keypad
+    d0: GPIO16
+    d1: GPIO4
+    on_tag:
+      - lambda: ESP_LOGI("TAG", "received tag %s", x.c_str());
+      - lambda: |-
+            id(rfid_tag) = x.c_str();
+            id(display_content) = ((std::string) "TAG RX: " + x).c_str();
+            id(my_display).print(((std::string) "TAG RX: " + x).c_str());
+      - script.execute: post_to_mac
+
+display:
+  - platform: lcd_pcf8574
+    dimensions: 16x2
+    address: 0x27
+    id: my_display
+    lambda: |-
+      it.print(id(display_content));
+
+interval:
+  # Heartbeat: post current state to mac_url every 10s, unless a request
+  # is still in flight (see post_to_mac).
+  - interval: 10s
+    startup_delay: 30s
+    then:
+      - if:
+          condition:
+            not:
+              script.is_running: post_to_mac
+          then:
+            - script.execute: post_to_mac
+
+  # Application-level liveness watchdog. Reboots the ESP if heartbeats
+  # have stopped landing successfully, but only when no relay is
+  # energized, so an in-progress operation (e.g. a laser cut) is not
+  # interrupted. While the relay is on and the link is stale, surface
+  # the condition on the LCD instead of rebooting; the next watchdog
+  # tick after the relay drops will then reboot cleanly.
+  #
+  # How long "stale" must last before a reboot:
+  #
+  # - 90 s normally. That tolerates ~9 missed heartbeats and a typical
+  #   mac-server cold-start.
+  # - Backoff: each liveness reboot raises it, 90 s -> 300 s -> 900 s
+  #   (cap). A reboot does not fix bad RF, and rebooting every 90 s only
+  #   adds downtime and Slack noise. The count lives in RTC memory, so
+  #   it survives software and watchdog resets but starts over on
+  #   power-on.
+  # - The count resets only after GOOD_RESET_SECS (600 s) of
+  #   continuously good POSTs: no tick in that time saw stale > 90 s.
+  #   The timer starts at the first tick that sees a fresh POST and
+  #   restarts whenever a tick sees stale > 90 s; before the first
+  #   successful POST of a boot, stale is the whole uptime, so the
+  #   timer cannot start. Resetting on the first successful POST, as
+  #   this used to, meant the backoff never escalated on a flapping
+  #   link: on 2026-12-12 Resaw's WiFi let frames through
+  #   intermittently, one POST landed after each boot, and the unit
+  #   rebooted at the 90 s limit every 4-5 min, 12 times in 2 hours
+  #   (e.g. last good POST at uptime 150, reboot ~110 s later).
+  # - At least 900 s while WiFi is disconnected. The WiFi component
+  #   keeps retrying on its own (wifi: reboot_timeout is 0s), so a
+  #   reboot only helps if the WiFi stack itself is wedged.
+  #
+  # 120 s startup_delay keeps this from firing before the first
+  # successful POST has had a chance to land.
+  #
+  # The ESP-IDF task watchdog (CONFIG_ESP_TASK_WDT_PANIC=y above) is
+  # the catastrophic-hang fallback if the loop task itself is wedged
+  # so badly this interval never fires.
+  - interval: 30s
+    startup_delay: 120s
+    then:
+      - lambda: |-
+          struct WdogRtc {
+            uint32_t magic;
+            uint32_t reboots;
+          };
+          static const uint32_t WDOG_MAGIC = 0x4d414357;  // "MACW"
+          static RTC_NOINIT_ATTR WdogRtc wdog_rtc;
+          static bool wdog_init = false;
+          if (!wdog_init) {
+            wdog_init = true;
+            if (wdog_rtc.magic != WDOG_MAGIC || esp_reset_reason() == ESP_RST_POWERON) {
+              wdog_rtc.magic = WDOG_MAGIC;
+              wdog_rtc.reboots = 0;
+            }
+          }
+          uint32_t now = (uint32_t) id(uptime_sensor).state;
+          uint32_t last = id(last_ok_post_uptime);
+          uint32_t stale = (last == 0) ? now : (now - last);
+          // Sustained-good timer for resetting the backoff count. Plain
+          // statics (not RTC): every boot starts with no good streak.
+          static const uint32_t GOOD_RESET_SECS = 600;
+          static bool good_streak = false;
+          static uint32_t good_since = 0;
+          if (last == 0 || stale > 90) {
+            good_streak = false;
+          } else if (!good_streak) {
+            good_streak = true;
+            good_since = now;
+          }
+          if (good_streak && wdog_rtc.reboots != 0 &&
+              now - good_since >= GOOD_RESET_SECS) {
+            ESP_LOGI("WDOG",
+                     "POSTs good for %us; resetting reboot backoff (was %u)",
+                     (unsigned) (now - good_since), (unsigned) wdog_rtc.reboots);
+            wdog_rtc.reboots = 0;
+          }
+          uint32_t threshold = 90;
+          if (wdog_rtc.reboots == 1) {
+            threshold = 300;
+          } else if (wdog_rtc.reboots >= 2) {
+            threshold = 900;
+          }
+          bool wifi_up = wifi::global_wifi_component->is_connected();
+          if (!wifi_up && threshold < 900) {
+            threshold = 900;
+          }
+          bool relay_on = id(relay_output).state || id(relay2_output).state;
+          if (stale > threshold && !relay_on) {
+            ESP_LOGE("WDOG",
+                     "No successful POST in %us (limit %us, wifi %s, prior reboots %u); relay off; rebooting",
+                     (unsigned) stale, (unsigned) threshold, wifi_up ? "up" : "down",
+                     (unsigned) wdog_rtc.reboots);
+            wdog_rtc.reboots++;
+            // Cancel any POST in flight first. App.reboot() still calls
+            // every component's on_shutdown(), and since ESPHome 2026.11
+            // http_request's one finishes requests in flight, blocking,
+            // and runs on_response for them. That could switch the relay
+            // on just before the reset, or hold the reset up for as long
+            // as the server keeps the response trickling.
+            id(post_to_mac).stop();
+            // App.reboot(), not safe_reboot(), which would also wait for
+            // every component's teardown first.
+            App.reboot();
+          } else if (stale > 90 && relay_on) {
+            ESP_LOGW("WDOG",
+                     "No successful POST in %us; relay ON; deferring reboot",
+                     (unsigned) stale);
+            id(display_content) = "WARN: server\nlink stale";
+            id(my_display).print(id(display_content));
+          }

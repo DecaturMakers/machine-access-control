@@ -223,7 +223,7 @@ not applied, except that Oops pressed in it is still honored (`_handle_oops`);
 the current desired state.
 
 The optional `reset_reason` request field (free text from ESPHome's `debug`
-component; sent on every update by the 2026.10.2 firmware) is normalized by
+component; sent on every update by the 2026.10.2 and later firmware) is normalized by
 `normalize_reset_reason()` (non-string/blank → `None`, capped at
 `RESET_REASON_MAX_LEN`) and stored in `MachineState.reset_reason`. It is only
 *reported* on reboot: in the `dm_mac.models.machine` and `AUTH` warnings and in

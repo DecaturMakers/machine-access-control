@@ -158,7 +158,7 @@ The following table lists the components required for the Version 1 MCU hardware
 Wiring
 ++++++
 
-This is intended to work with `https://github.com/Decaturmakers/machine-access-control/blob/main/esphome-configs/2026.10.2/no-current-input.yaml <https://github.com/Decaturmakers/machine-access-control/blob/main/esphome-configs/2026.10.2/no-current-input.yaml>`__. Note that a standalone (non-networked) ESPHome configuration for verifying the operation of all hardware, along with instructions for using it, can be found in `https://github.com/Decaturmakers/machine-access-control/tree/main/esphome-configs/2026.10.2 <https://github.com/Decaturmakers/machine-access-control/tree/main/esphome-configs/2026.10.2>`__.
+This is intended to work with `https://github.com/Decaturmakers/machine-access-control/blob/main/esphome-configs/2026.11.3/no-current-input.yaml <https://github.com/Decaturmakers/machine-access-control/blob/main/esphome-configs/2026.11.3/no-current-input.yaml>`__. Note that a standalone (non-networked) ESPHome configuration for verifying the operation of all hardware, along with instructions for using it, can be found in `https://github.com/Decaturmakers/machine-access-control/tree/main/esphome-configs/2026.11.3 <https://github.com/Decaturmakers/machine-access-control/tree/main/esphome-configs/2026.11.3>`__.
 
 .. warning::
 
