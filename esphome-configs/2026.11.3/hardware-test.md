@@ -30,7 +30,7 @@ On first flash, you'll need to connect via USB. Subsequent updates can use ESPHo
 ### 1. Power-On Test
 
 **Expected Behavior:**
-- LCD displays: `MAC:` followed by the WiFi MAC address (e.g., `AA:BB:CC:DD:EE:FF`)
+- LCD displays: `Up` + uptime in `HH:MM:SS` format on line 1, and the WiFi MAC address without colons (e.g., `AABBCCDDEEFF`) on line 2
 - Status LED: Solid **BLUE**
 - Relay: OFF
 - Oops LED: OFF
@@ -42,15 +42,12 @@ On first flash, you'll need to connect via USB. Subsequent updates can use ESPHo
 
 ---
 
-### 2. Idle Display Cycling
+### 2. Idle Display
 
 **Expected Behavior:**
-Every 5 seconds when idle (no card present), the LCD cycles between:
-1. `MAC:` + MAC address
-2. `Uptime:` + time in `HH:MM:SS` format
+When idle (no card read), the LCD shows the uptime and MAC address, updated every second.
 
 **Verification:**
-- ✅ Display automatically cycles every 5 seconds
 - ✅ Uptime increments correctly
 - ✅ Status LED remains blue
 
@@ -84,12 +81,12 @@ Every 5 seconds when idle (no card present), the LCD cycles between:
 - LCD displays: `Card Removed` for 2 seconds
 - **Relay: Turns OFF**
 - Status LED: Brief **YELLOW** flash (500ms), then returns to **BLUE**
-- Display returns to cycling between MAC and uptime after 2 seconds
+- Display returns to the uptime and MAC address after 2 seconds
 
 **Verification:**
 - ✅ Relay de-energizes immediately
 - ✅ Yellow flash is visible
-- ✅ Display returns to normal cycling
+- ✅ Display returns to the idle display
 
 ---
 
@@ -100,7 +97,7 @@ Every 5 seconds when idle (no card present), the LCD cycles between:
 
 **Expected Behavior:**
 - **Oops LED: Toggles ON** (first press) or **OFF** (second press)
-- LCD displays: `OOPS! LED: ON` or `OOPS! LED:OFF`
+- LCD displays: `OOPS! LED: ON` or `OOPS! LED:OFF` until 2 seconds after release, then returns to the RFID code (card present) or the idle display
 - Status LED: **RED** while button is held, returns to previous color on release
 
 **Verification:**
@@ -186,7 +183,7 @@ All tests pass when:
 - ✅ All four status LED colors function correctly
 - ✅ Oops button toggles oops LED reliably
 - ✅ Card present sensor detects insertion/removal
-- ✅ Display cycling works in idle mode
+- ✅ Display returns to the idle display after each message
 - ✅ No crashes or unexpected resets
 
 ## Notes
