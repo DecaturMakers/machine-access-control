@@ -162,7 +162,7 @@ This is intended to work with `https://github.com/Decaturmakers/machine-access-c
 
 .. warning::
 
-   This configuration sends the unit's reset reason to the server (see :ref:`http-api.reset-reason`). The server must be running version 0.16.0 or later **before** a unit is flashed with it; older servers reject every update from this firmware with HTTP 500.
+   This configuration sends its firmware version to the server (see :ref:`http-api.firmware-version`). The server must be running version 0.19.0 or later **before** a unit is flashed with it; older servers reject every update from this firmware with HTTP 500.
 
 .. image:: ../../hardware/v1_mcu/Hardware_v1.png
    :alt: Wiring diagram of system
