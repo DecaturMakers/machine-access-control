@@ -66,6 +66,7 @@ class TestPrometheus:
         mill.state.current_user = jantman
         mill.state.uptime = 123
         mill.state.reset_reason = "Reset due to task watchdog"
+        mill.state.firmware_version = "0.19.0"
         mill.state.wifi_signal_db = 35
         mill.state.wifi_signal_percent = 90
         mill.state.internal_temperature_c = 102
@@ -221,6 +222,14 @@ class TestPrometheus:
         machine_reset_reason_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",reset_reason="unknown"} 1.0
         machine_reset_reason_info{display_name="esp32test",machine_name="esp32test",reset_reason="unknown"} 1.0
         machine_reset_reason_info{display_name="always-on-machine",machine_name="always-on-machine",reset_reason="unknown"} 1.0
+        # HELP machine_firmware_info The firmware config version most recently reported by the machine's control unit, as the version label; value is always 1
+        # TYPE machine_firmware_info gauge
+        machine_firmware_info{display_name="Metal Mill",machine_name="metal-mill",version="0.19.0"} 1.0
+        machine_firmware_info{display_name="hammer",machine_name="hammer",version="unknown"} 1.0
+        machine_firmware_info{display_name="permissive-lathe",machine_name="permissive-lathe",version="unknown"} 1.0
+        machine_firmware_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",version="unknown"} 1.0
+        machine_firmware_info{display_name="esp32test",machine_name="esp32test",version="unknown"} 1.0
+        machine_firmware_info{display_name="always-on-machine",machine_name="always-on-machine",version="unknown"} 1.0
         # HELP machine_wifi_signal_db The machine WiFi signal in dB
         # TYPE machine_wifi_signal_db gauge
         machine_wifi_signal_db{display_name="Metal Mill",machine_name="metal-mill"} 35.0
@@ -435,6 +444,14 @@ class TestPrometheus:
         machine_reset_reason_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",reset_reason="unknown"} 1.0
         machine_reset_reason_info{display_name="esp32test",machine_name="esp32test",reset_reason="unknown"} 1.0
         machine_reset_reason_info{display_name="always-on-machine",machine_name="always-on-machine",reset_reason="unknown"} 1.0
+        # HELP machine_firmware_info The firmware config version most recently reported by the machine's control unit, as the version label; value is always 1
+        # TYPE machine_firmware_info gauge
+        machine_firmware_info{display_name="Metal Mill",machine_name="metal-mill",version="unknown"} 1.0
+        machine_firmware_info{display_name="hammer",machine_name="hammer",version="unknown"} 1.0
+        machine_firmware_info{display_name="permissive-lathe",machine_name="permissive-lathe",version="unknown"} 1.0
+        machine_firmware_info{display_name="restrictive-lathe",machine_name="restrictive-lathe",version="unknown"} 1.0
+        machine_firmware_info{display_name="esp32test",machine_name="esp32test",version="unknown"} 1.0
+        machine_firmware_info{display_name="always-on-machine",machine_name="always-on-machine",version="unknown"} 1.0
         # HELP machine_wifi_signal_db The machine WiFi signal in dB
         # TYPE machine_wifi_signal_db gauge
         machine_wifi_signal_db{display_name="Metal Mill",machine_name="metal-mill"} 0.0

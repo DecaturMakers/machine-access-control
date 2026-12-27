@@ -103,6 +103,9 @@ FRESH_BOOT_UPTIME_SEC: float = 60.0
 #: uptime means a stale update.
 BOOT_ID_MAX_LEN: int = 64
 
+#: Maximum stored length of an MCU firmware version.
+FIRMWARE_VERSION_MAX_LEN: int = 64
+
 
 def normalize_boot_id(value: Any) -> Optional[str]:
     """Return a cleaned-up MCU boot ID, or None if there is none.
@@ -585,6 +588,9 @@ class MachineState:
         #: previous boot; None if unknown. An update carrying it was sent
         #: before the last reboot and arrived late. See :meth:`update`.
         self.previous_boot_id: Optional[str] = None
+        #: Version of the firmware config the MCU runs, as most recently
+        #: reported by it; None if unknown (older firmware does not send it).
+        self.firmware_version: Optional[str] = None
         #: Lifetime count of stale (late, out-of-order) updates that were
         #: ignored. See :meth:`update`.
         self.stale_updates: int = 0
@@ -670,6 +676,7 @@ class MachineState:
                     "reset_reason_pending": self.reset_reason_pending,
                     "boot_id": self.boot_id,
                     "previous_boot_id": self.previous_boot_id,
+                    "firmware_version": self.firmware_version,
                     "stale_updates": self.stale_updates,
                     "status_led_rgb": self.status_led_rgb,
                     "status_led_brightness": self.status_led_brightness,
@@ -1088,8 +1095,12 @@ class MachineState:
         second_relay_state: Optional[bool] = None,
         reset_reason: Optional[Any] = None,
         boot_id: Optional[Any] = None,
+        firmware_version: Optional[Any] = None,
     ) -> Dict[str, str | bool | float | List[float]]:
         """Handle an update to the machine via API.
+
+        ``firmware_version`` is the optional version of the MCU's firmware
+        config; it is only stored, and exposed as a Prometheus metric.
 
         ``reset_reason`` is the MCU's optional, free-text reason for its last
         reset. It is stored, and reported (logs and Slack) only when a reboot
@@ -1153,6 +1164,13 @@ class MachineState:
                 self.previous_boot_id = prior_boot_id
             # Always overwrite, even with None: older firmware has no boot ID.
             self.boot_id = bid
+            # Only a string can be a Prometheus label; anything else would make
+            # every scrape of /metrics fail, for all machines.
+            self.firmware_version = (
+                firmware_version[:FIRMWARE_VERSION_MAX_LEN]
+                if isinstance(firmware_version, str)
+                else None
+            )
             if rebooted and uptime is not None and uptime < self.uptime:
                 logger.warning(
                     "Uptime of %s is less than last uptime of %s; machine "

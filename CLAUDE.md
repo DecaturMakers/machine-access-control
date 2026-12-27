@@ -98,6 +98,7 @@ Releases are automated and driven by the version in `pyproject.toml` — do **no
 ```bash
 # Bump the version (minor shown; use major/patch as appropriate), then commit and merge to main
 poetry version minor
+# and set esphome: project: version: in the newest esphome-configs/*/no-current-input.yaml to match
 ```
 
 On every push to `main`, `.github/workflows/release.yml` compares the `pyproject.toml` version against the latest GitHub release. If it is higher, the workflow automatically creates the git tag (bare version, e.g. `0.14.0` — no `v` prefix), builds the Docker image and smoke-tests it (`util/smoke-test-image.sh`: the container must serve `GET /metrics`, else the release stops), pushes it to GHCR, publishes to PyPI, and creates a GitHub release with generated notes. If the version is unchanged, the workflow no-ops.
@@ -223,7 +224,7 @@ not applied, except that Oops pressed in it is still honored (`_handle_oops`);
 the current desired state.
 
 The optional `reset_reason` request field (free text from ESPHome's `debug`
-component; sent on every update by the 2026.10.2 firmware) is normalized by
+component; sent on every update by the 2026.10.2 and later firmware) is normalized by
 `normalize_reset_reason()` (non-string/blank → `None`, capped at
 `RESET_REASON_MAX_LEN`) and stored in `MachineState.reset_reason`. It is only
 *reported* on reboot: in the `dm_mac.models.machine` and `AUTH` warnings and in
@@ -235,9 +236,15 @@ the sensor, so a reboot reported as `unknown` sets
 reports it once (`_handle_late_reset_reason()`). The latest value is the
 `reset_reason` label of the `machine_reset_reason_info` Prometheus gauge.
 
-Rollout order: the server must accept the field (0.16.0+) before any unit is
-flashed with firmware that sends it, since unknown fields in
-`/api/machine/update` raise `TypeError` → HTTP 500.
+The optional `firmware_version` request field (sent by the 2026.11.3 firmware;
+the config's `esphome: project: version:`, which a test keeps equal to the
+`pyproject.toml` version) is stored in `MachineState.firmware_version` and is
+the `version` label of the `machine_firmware_info` gauge.
+
+Rollout order: the server must accept `reset_reason` (0.16.0+) and
+`firmware_version` (0.19.0+) before any unit is flashed with firmware that
+sends it, since unknown fields in `/api/machine/update` raise `TypeError` →
+HTTP 500.
 
 ### Status-Change Webhook
 

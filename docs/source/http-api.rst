@@ -123,6 +123,22 @@ The latest value is also exposed as the ``reset_reason`` label of the
    counts those as failed POSTs and its liveness watchdog eventually reboots
    the unit.
 
+.. _http-api.firmware-version:
+
+MCU Firmware Version
+--------------------
+
+``POST /api/machine/update`` accepts an optional request field,
+``firmware_version`` (string): the version of the ESPHome configuration the
+unit was built from, i.e. the machine-access-control release it shipped in.
+Non-string values count as missing; values longer than 64 characters are
+truncated. It is only stored, and exposed as the ``version`` label of the
+``machine_firmware_info`` Prometheus metric (``unknown`` if the unit does not
+send it).
+
+Deploy server version 0.19.0 or later before flashing any unit with firmware
+that sends it (see the warning above).
+
 .. _http-api.stale-updates:
 
 MCU Reboots, Stale Updates and Boot ID

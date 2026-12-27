@@ -68,6 +68,9 @@ async def update() -> Tuple[Response, int]:
         with a lower uptime means a late, out-of-order update, which is
         ignored. Without it, reboots and late updates are told apart by
         uptime alone.
+    - ``firmware_version`` (string; optional) - version of the ESP32 (MCU)
+        firmware config, i.e. the machine-access-control release it was built
+        from. Exposed as a Prometheus metric.
     """
     # EXAMPLE Payloads for ESP without amperage sensor
     #
