@@ -1,5 +1,5 @@
-pip==26.3
-nox==2026.10.20
+pip==26.3.1
+nox==2026.12.24
 nox-poetry==1.2.0
-poetry==2.5.2
-virtualenv==21.16.0
+poetry==2.5.3
+virtualenv==21.19.0
