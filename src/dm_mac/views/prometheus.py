@@ -153,6 +153,11 @@ class PromCustomCollector:
             "The reset reason most recently reported by the machine's control "
             "unit, as the reset_reason label; value is always 1",
         )
+        firmware: LabeledGaugeMetricFamily = LabeledGaugeMetricFamily(
+            "machine_firmware_info",
+            "The firmware config version most recently reported by the "
+            "machine's control unit, as the version label; value is always 1",
+        )
         wifi_db: LabeledGaugeMetricFamily = LabeledGaugeMetricFamily(
             "machine_wifi_signal_db", "The machine WiFi signal in dB"
         )
@@ -219,6 +224,9 @@ class PromCustomCollector:
             reset_reason.add_metric(
                 {**labels, "reset_reason": m.state.reset_reason or "unknown"}, 1
             )
+            firmware.add_metric(
+                {**labels, "version": m.state.firmware_version or "unknown"}, 1
+            )
             wifi_db.add_metric(labels, m.state.wifi_signal_db or 0)
             wifi_percent.add_metric(labels, m.state.wifi_signal_percent or 0)
             temp_c.add_metric(labels, m.state.internal_temperature_c or 0)
@@ -274,6 +282,7 @@ class PromCustomCollector:
         yield m_user
         yield uptime
         yield reset_reason
+        yield firmware
         yield wifi_db
         yield wifi_percent
         yield temp_c

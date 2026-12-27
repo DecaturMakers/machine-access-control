@@ -26,6 +26,14 @@ substitutions:
 esphome:
   name: ${machine_name}
   friendly_name: ${machine_name}
+  # Version of this config: the machine-access-control release it ships in
+  # (a unit test keeps it equal to pyproject.toml). Shown on the LCD at boot
+  # and sent as "firmware_version" in every POST to mac_url; the server must
+  # be 0.19.0 or later BEFORE a unit is flashed with this config, as older
+  # servers answer an unknown field with HTTP 500.
+  project:
+    name: "decaturmakers.machine-access-control"
+    version: "0.19.0"
 
 esp32:
   board: esp32dev
@@ -110,7 +118,7 @@ globals:
     type: std::string
     restore_value: False
     max_restore_data_length: 34
-    initial_value: '"Connecting to\nWiFi"'
+    initial_value: '"MAC " ESPHOME_PROJECT_VERSION "\nConnecting WiFi"'
   - id: rfid_tag
     type: std::string
     restore_value: False
@@ -230,6 +238,7 @@ script:
               ESP_LOGI("HTTP", "boot_id=%s", buf);
             }
             root["boot_id"] = id(boot_id);
+            root["firmware_version"] = ESPHOME_PROJECT_VERSION;
           capture_response: true
           on_response:
             then:

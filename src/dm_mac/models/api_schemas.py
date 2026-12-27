@@ -49,6 +49,12 @@ class MachineUpdateRequest(BaseModel):
         "late, so it is ignored. Older firmware omits this field; then the "
         "server tells reboots from late updates by uptime alone.",
     )
+    firmware_version: Optional[str] = Field(
+        default=None,
+        description="Version of the ESP32 (MCU) firmware config, i.e. the "
+        "machine-access-control release it was built from. Older firmware "
+        "omits this field.",
+    )
 
 
 class MachineUpdateResponse(BaseModel):
