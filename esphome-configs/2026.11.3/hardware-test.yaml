@@ -108,6 +108,7 @@ binary_sensor:
             id(card_present_flag) = true;
     on_release:
       then:
+        - script.execute: clear_message
         - lambda: |-
             ESP_LOGI("CARD", "Card removed");
             id(card_present_flag) = false;
@@ -129,7 +130,6 @@ binary_sensor:
             red: 0%
             green: 0%
             blue: 100%
-        - delay: 1500ms
 
   # Oops button
   - platform: gpio
@@ -144,6 +144,8 @@ binary_sensor:
       - delayed_on: 10ms
     on_press:
       then:
+        # Keep the Oops message up for as long as the button is held
+        - script.stop: clear_message
         - lambda: |-
             ESP_LOGI("OOPS", "Oops button pressed - toggling LED");
             id(oops_led_state) = !id(oops_led_state);
@@ -163,6 +165,7 @@ binary_sensor:
             blue: 0%
     on_release:
       then:
+        - script.execute: clear_message
         # Return to appropriate color based on card state
         - if:
             condition:
@@ -183,6 +186,21 @@ binary_sensor:
                   red: 0%
                   green: 0%
                   blue: 100%
+
+# Replace a "Card Removed" or "OOPS!" message 2 seconds after the card is
+# removed or the button is released: with the RFID code if a card is still
+# in, otherwise with the idle display (see interval: below).
+script:
+  - id: clear_message
+    mode: restart
+    then:
+      - delay: 2s
+      - lambda: |-
+          if (id(rfid_tag).empty()) {
+            id(display_content) = "";
+          } else {
+            id(display_content) = (std::string)"RFID:\n" + id(rfid_tag);
+          }
 
 button:
   - platform: restart
@@ -239,8 +257,8 @@ interval:
   - interval: 1s
     then:
       - lambda: |-
-          // Only update display when idle (no card present and no recent events)
-          if (!id(card_present_flag) && id(rfid_tag).empty() &&
+          // Only update display when idle (no card read and no message showing)
+          if (id(rfid_tag).empty() &&
               id(display_content) != "Card Removed" &&
               id(display_content).find("OOPS") == std::string::npos) {
             // Show uptime on line 1, MAC on line 2

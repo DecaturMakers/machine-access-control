@@ -33,7 +33,7 @@ esphome:
   # servers answer an unknown field with HTTP 500.
   project:
     name: "decaturmakers.machine-access-control"
-    version: "0.19.0"
+    version: "0.19.1"
 
 esp32:
   board: esp32dev
